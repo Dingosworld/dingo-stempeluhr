@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stempeluhr Karte</title>
+<style>body{margin:0;background:#0e0f12;color:#9a9da4;font:14px Roboto,"Segoe UI",sans-serif}main{display:flex;flex-wrap:wrap;gap:30px;padding:32px;justify-content:center;align-items:flex-start}figure{margin:0;width:min(360px,100%)}figcaption{text-align:center;margin-top:12px}@media(max-width:420px){main{padding:12px}}</style><body><main></main>
+<script type="module">
+// Zustände nebeneinander, jeder mit eigenem Benutzer im echten buch.py. Alle Daten sind erfunden. ?nur=a,b zeigt nur diese.
+import * as mdi from "https://cdn.jsdelivr.net/npm/@mdi/js@7.4.47/+esm";
+import { backend } from "./backend.js";
+import { iso, plusTage, wochentag, datum } from "../custom_components/dingo_stempeluhr/frontend/calc.js";
+customElements.define("ha-card", class extends HTMLElement {});
+customElements.define("ha-icon", class extends HTMLElement { connectedCallback() { const n = this.getAttribute("icon").replace(/[:-](.)/g, (_, c) => c.toUpperCase()); this.style.cssText = "display:inline-flex"; this.innerHTML = `<svg viewBox="0 0 24 24" style="width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);fill:currentColor"><path d="${mdi[n] || ""}"/></svg>`; if (!mdi[n]) console.error("Icon fehlt", n); } });
+await import("../custom_components/dingo_stempeluhr/frontend/card.js");
+Object.defineProperty(window, "localStorage", { value: { getItem: () => null, setItem() {} } }); // jede Karte merkt sich ihren Job selbst
+const b = await backend(); window.b = b;
+const PAUSEN = [{ grenze: 240, ab: true, minuten: 15 }, { grenze: 360, ab: false, minuten: 30 }, { grenze: 540, ab: false, minuten: 45 }];
+const jetzt = Math.floor(Date.now() / 60000) * 60, heute = iso(new Date()), ab = plusTage(heute, -40);
+const z = (t, h, m) => { const d = datum(t); d.setHours(h, m); return d / 1000; };
+const nur = new URLSearchParams(location.search).get("nur")?.split(",");
+function karte(wer, text, fertig, config = {}) {
+  if (nur && !nur.includes(wer)) return null;
+  const tu = (n, d, j = jetzt) => b.aktion(n, d, wer, j);
+  const job = (name, basis, minuten, tage, person = "Alex") => tu("profil_speichern", { name, person, geteilt: false, start_saldo: 0, regelungen: [{ ab, basis, minuten, tage, urlaub_minuten: null, pausen_modus: "dienst", pausen: PAUSEN }], urlaub: { tage: 28, jahre: {} } }).id;
+  const p = job("Restaurant", "woche", 2400, [0, 1, 2, 3, 4]); const p2 = job("Lager", "monat", 2400, [5]); job("Kiosk", "woche", 600, [6]);
+  for (let t = ab; t < heute; t = plusTage(t, 1)) if (wochentag(t) < 5) tu("dienst_speichern", { profil: p, start: z(t, 10, 0), ende: z(t, 18, 20 + ((datum(t).getDate() * 7) % 38)), trinkgeld: 1500 });
+  fertig(tu, p, p2, job);
+  const f = document.createElement("figure"), k = document.createElement("dingo-stempeluhr-card");
+  k.setConfig({ type: "custom:dingo-stempeluhr-card", ...config });
+  k.hass = { callWS: async (m) => { const e = b.aktion(m.aktion, m.daten, wer); return e; }, connection: { subscribeMessage: async (cb) => { const l = b.hass.connection.subscribeMessage(() => cb(b.sicht(wer))); return () => l.then((x) => x()); } } };
+  f.append(k); f.insertAdjacentHTML("beforeend", `<figcaption>${text}</figcaption>`); document.querySelector("main").append(f);
+  return k;
+}
+karte("a", "Eingestempelt", (tu, p) => tu("einstempeln", { profil: p }, jetzt - 4.7 * 3600));
+karte("b", "Ausgestempelt", () => {});
+karte("c", "Urlaub", (tu, p) => tu("abwesenheit_speichern", { profil: p, art: "urlaub", von: heute, bis: plusTage(heute, 6), jeder_tag: true }));
+karte("d", "Ausstempeln vergessen", (tu, p, p2) => { b.sicht("d").dienste.filter((x) => x.start > jetzt - 20 * 3600).forEach((x) => tu("dienst_loeschen", { id: x.id })); tu("einstempeln", { profil: p }, jetzt - 10.5 * 3600); tu("einstempeln", { profil: p2 }, jetzt - 3600); });
+const zweite = (tu, p, p2, job) => {
+  const c = job("Café", "woche", 1200, [0, 1, 2], "Sam");
+  for (let t = ab; t < heute; t = plusTage(t, 1)) if (wochentag(t) < 3) tu("dienst_speichern", { profil: c, start: z(t, 9, 0), ende: z(t, 16, (datum(t).getDate() * 7) % 38), trinkgeld: 600 });
+  tu("einstempeln", { profil: c }, jetzt - 2 * 3600); job("Kiosk", "woche", 600, [5], "Sam");
+};
+karte("e", "Zwei Personen, Auswahl auf der Karte", zweite);
+karte("f", "Zwei Personen, Karte fest auf Sam", zweite, { person: "Sam" });
+const W = () => new Promise((r) => setTimeout(r, 200));
+for (const [wer, text, weiter] of [["h", "Nach dem Ausstempeln: Trinkgeld", false], ["g", "Danach: Notiz", true]]) {
+  const s = karte(wer, text, (tu, p) => tu("einstempeln", { profil: p }, jetzt - 5 * 3600))?.shadowRoot;
+  if (!s) continue;
+  await W(); s.querySelector("[data-a=stempeln]").click(); await W();
+  if (weiter) s.querySelector("[data-a=tg-nein]").click();
+}
+document.title = "fertig";
+</script></body></html>

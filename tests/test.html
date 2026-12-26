@@ -1,0 +1,168 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><title>Stempeluhr Tests</title><body data-palette="#338ced,#d28e05"><pre id="o">läuft…</pre>
+<script type="module">
+import * as C from "../custom_components/dingo_stempeluhr/frontend/calc.js";
+import { backend } from "./backend.js";
+const aus = []; let schlecht = 0;
+const ist = (name, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) schlecht++; aus.push(`${ok ? "OK  " : "FAIL"} ${name}${ok ? "" : `: ist ${JSON.stringify(a)}, soll ${JSON.stringify(b)}`}`); };
+try {
+const PAUSEN = [{ grenze: 240, ab: true, minuten: 15 }, { grenze: 360, ab: false, minuten: 30 }, { grenze: 540, ab: false, minuten: 45 }];
+const reg = (x) => ({ ab: "2026-01-01", basis: "woche", minuten: 2400, tage: [0, 1, 2, 3, 4], urlaub_minuten: null, pausen_modus: "dienst", pausen: PAUSEN, ...x });
+const prof = (x = {}) => ({ id: "p", name: "Job", start_saldo: 0, ende: null, regelungen: [reg()], urlaub: { tage: 28, jahre: {} }, ...x });
+const z = (t, hm) => { const [h, m] = hm.split(":").map(Number), d = C.datum(t); d.setHours(h, m); return d / 1000; };
+const di = (t, a, e, x = {}) => ({ id: t + a, profil: "p", start: z(t, a), ende: e && (e > a ? z(t, e) : z(C.plusTage(t, 1), e)), pause: null, trinkgeld: 0, ...x });
+const R = (dienste, p = prof(), abw = [], jetzt = "2026-03-31 23:00") => new C.Rechner({ dienste, abwesenheiten: abw.map((a) => ({ profil: "p", jeder_tag: false, halb: false, ...a })) }, p, z(...jetzt.split(" ")));
+
+// Pausen
+for (const [m, s] of [[0, 0], [239, 0], [240, 15], [360, 15], [361, 30], [540, 30], [541, 45], [900, 45]]) ist(`Pause bei ${m} Min.`, C.regelPause(m, PAUSEN), s);
+ist("Keine Pausenregeln", C.regelPause(600, []), 0);
+// 2026-03-02 ist ein Montag
+const T = "2026-03-02";
+ist("Voller Tag", R([di(T, "08:00", "16:30")]).tag(T).arbeit, 480);
+const teil = [di(T, "11:00", "14:00", { trinkgeld: 500 }), di(T, "17:00", "22:00", { trinkgeld: 700 })];
+ist("Teildienst je Dienst 7:45", R(teil).tag(T).arbeit, 465);
+ist("Teildienst ganzer Tag 7:30", R(teil, prof({ regelungen: [reg({ pausen_modus: "tag" })] })).tag(T).arbeit, 450);
+ist("Trinkgeld zusammen", R(teil).tag(T).trinkgeld, 1200);
+ist("Eigene Pause", R([di(T, "08:00", "16:30", { pause: 60 })]).tag(T).arbeit, 450);
+ist("Eigene Pause 0", R([di(T, "08:00", "16:30", { pause: 0 })]).tag(T).arbeit, 510);
+ist("Nachtdienst zählt am Starttag", [R([di(T, "18:00", "02:00")]).tag(T).arbeit, R([di(T, "18:00", "02:00")]).tag("2026-03-03").arbeit], [450, 0]);
+ist("Zeitumstellung 28./29.03.", R([di("2026-03-28", "22:00", "06:00", { pause: 0 })]).tag("2026-03-28").arbeit, 420);
+// Soll und Saldo
+ist("Wochensoll", R([]).woche(T).soll, 2400);
+ist("Monatssoll fest", Math.round(R([], prof({ regelungen: [reg({ basis: "monat", minuten: 9600 })] })).monat(T).sollGanz), 9600);
+const fuenf = [0, 1, 2, 3, 4].map((i) => di(C.plusTage(T, i), "08:00", "17:00"));
+ist("Überstunden Woche 5 x 30 Min.", R(fuenf).woche(T).saldo, 150);
+ist("Fehlender Tag gibt Minus", R(fuenf.slice(1)).woche(T).saldo, 120 - 480);
+ist("Monat = Summe der Tage", (() => { const r = R(fuenf, undefined, [], "2026-04-02 12:00"), s = [...C.tage("2026-03-01", "2026-03-31")].reduce((x, t) => x + r.tag(t).saldo, 0); return s === r.monat(T).saldo; })(), true);
+ist("Jahr = Summe der Monate", (() => { const r = R(fuenf); let s = 0; for (let i = 0; i < 12; i++) s += r.monat(C.plusMonate("2026-01-01", i)).saldo; return Math.round(s) === Math.round(r.jahr(2026).saldo); })(), true);
+ist("Startsaldo im Konto", R([], prof({ start_saldo: 90, regelungen: [reg({ ab: "2026-04-01" })] })).konto(), 90);
+ist("Vor Jobbeginn kein Soll", R([], prof({ regelungen: [reg({ ab: "2026-03-04" })] })).woche(T).soll, 1440);
+ist("Nach Jobende kein Soll", R([], prof({ ende: "2026-03-03" })).woche(T).soll, 960);
+ist("Neue Regelung ab Mittwoch", R([], prof({ regelungen: [reg(), reg({ ab: "2026-03-04", minuten: 1200 })] })).woche(T).soll, 960 + 720);
+// Heute
+const jetzt = "2026-03-02 12:00";
+ist("Heute ohne Eintrag zählt nicht", R([], undefined, [], jetzt).woche(T).saldo, 0);
+ist("Laufender Dienst zählt noch nicht", [R([di(T, "08:00", null)], undefined, [], jetzt).woche(T).saldo, R([di(T, "08:00", null)], undefined, [], jetzt).tag(T).arbeit], [0, 225]);
+ist("Fertiger Dienst heute zählt", R([di(T, "08:00", "11:00")], undefined, [], jetzt).woche(T).saldo, 180 - 480);
+ist("Jobs nach Person", C.personen([{ person: "Alex", name: "A" }, { person: "Sam", name: "B" }, { person: " alex ", name: "C" }, { person: "", name: "D" }]).map((g) => [g.name, g.jobs.map((j) => j.name).join("")]), [["Alex", "AC"], ["Sam", "B"], ["Ohne Name", "D"]]);
+const offenSeit = (std) => { const e = z(T, "20:00"); return new C.Rechner({ dienste: [{ id: "n" + std, profil: "p", start: e - std * 3600, ende: null, pause: null, trinkgeld: 0 }], abwesenheiten: [] }, prof(), e); };
+ist("Nachfrage ab 10 Stunden", [9.98, 10, 13].map((s) => !!C.vergessen(offenSeit(s))), [false, true, true]);
+ist("Ich arbeite noch: Ruhe für diesen Dienst", (() => { const alt = localStorage.getItem("dingo_stempeluhr_weiter"); C.arbeiteNoch("n13"); const e = [!!C.vergessen(offenSeit(13)), !!C.vergessen(offenSeit(12))]; if (alt) localStorage.setItem("dingo_stempeluhr_weiter", alt); else localStorage.removeItem("dingo_stempeluhr_weiter"); return e; })(), [false, true]);
+// Urlaub
+const u = { id: "u", art: "urlaub", von: T, bis: "2026-03-15" };
+ist("Zwei Wochen Urlaub = 10 Tage", R([], undefined, [u]).periode(T, "2026-03-15").urlaub, 10);
+ist("Urlaub gleicht Soll aus", R([], undefined, [u]).periode(T, "2026-03-15").saldo, 0);
+ist("Jeder Kalendertag = 14 Tage", R([], undefined, [{ ...u, jeder_tag: true }]).periode(T, "2026-03-15").urlaub, 14);
+ist("Halber Urlaubstag", R([], undefined, [{ ...u, bis: T, halb: true }]).tag(T).gutschrift, 240);
+ist("Feiertag im Urlaub kostet keinen Tag", (() => { const p = R([], undefined, [u, { id: "f", art: "feiertag", von: "2026-03-04", bis: "2026-03-04" }]).periode(T, "2026-03-15"); return [p.urlaub, p.saldo]; })(), [9, 0]);
+ist("Eigene Stunden je Urlaubstag", R([], prof({ regelungen: [reg({ urlaub_minuten: 420 })] }), [{ ...u, bis: T }]).tag(T).gutschrift, 420);
+const uj = R([], prof({ urlaub: { tage: 28, jahre: { 2026: { tage: 30, uebertrag: 2 } } } }), [u, { id: "v", art: "urlaub", von: "2026-04-06", bis: "2026-04-07" }]).urlaubsjahr(2026);
+ist("Urlaubskonto", [uj.gesamt, uj.genommen, uj.geplant, uj.rest], [32, 10, 2, 20]);
+ist("Urlaubstag bei 160 Std. im Monat", C.dauer(C.urlaubMinuten(reg({ basis: "monat", minuten: 9600 }))), "7:23");
+// Wechselnde freie Tage (T = Montag 02.03.2026)
+const wp = (x = {}, y = {}) => prof({ regelungen: [reg({ je_woche: 5, ...x })], ...y });
+const am = (...n) => n.map((i) => di(C.plusTage(T, i), "08:00", "16:30"));
+const ab = (art, von, bis = von, x = {}) => ({ id: art + von, art, von: C.plusTage(T, von), bis: C.plusTage(T, bis), ...x });
+const wo = (dienste, abw = [], p = wp(), jetzt) => { const w = R(dienste, p, abw, jetzt).woche(T); return [w.soll, w.saldo, w.urlaub]; };
+ist("Wechselnd: Mi bis So gearbeitet", wo(am(2, 3, 4, 5, 6)), [2400, 0, 0]);
+ist("Wechselnd: verstreute Tage", wo(am(0, 2, 3, 5, 6)), [2400, 0, 0]);
+ist("Wechselnd: freier Montag ohne Minus", wo(am(1, 2), [], wp(), "2026-03-04 23:00"), [960, 0, 0]);
+ist("Wechselnd: Minus erst, wenn nicht mehr zu schaffen", [2, 3, 4].map((n) => wo([], [], wp(), `2026-03-0${n + 2} 12:00`)[1]), [0, -480, -960]);
+ist("Wechselnd: fehlender Tag gibt Minus", wo(am(2, 3, 4, 5)), [2400, -480, 0]);
+ist("Wechselnd: sechster Tag ist Überstunden", wo(am(0, 1, 2, 3, 4, 5)), [2400, 480, 0]);
+ist("Wechselnd: Samstag krank", wo(am(1, 2, 3, 4), [ab("krank", 5)]), [2400, 0, 0]);
+ist("Wechselnd: Woche krank", wo([], [ab("krank", 0, 6)]), [2400, 0, 0]);
+ist("Wechselnd: krank, Vertragstage voll", wo(am(0, 1, 2, 3, 4), [ab("krank", 5)]), [2400, 0, 0]);
+ist("Wechselnd: Urlaub Mo bis So = 5 Tage", wo([], [ab("urlaub", 0, 6)]), [2400, 0, 5]);
+ist("Wechselnd: einzelner Samstag Urlaub", wo(am(1, 2, 3, 4), [ab("urlaub", 5)]), [2400, 0, 1]);
+ist("Wechselnd: Urlaub Fr bis So nach 4 Diensten", wo(am(0, 1, 2, 3), [ab("urlaub", 4, 6)]), [2400, 0, 1]);
+ist("Wechselnd: Feiertag am Sonntag spart Urlaubstag", wo([], [ab("urlaub", 0, 6), ab("feiertag", 6)]), [2400, 0, 4]);
+ist("Wechselnd: jeder Kalendertag zählt", wo([], [ab("urlaub", 0, 6, { jeder_tag: true })])[2], 7);
+ist("Wechselnd: halber Urlaubstag am Samstag", wo(am(1, 2, 3, 4), [ab("urlaub", 5, 5, { halb: true })]), [2400, -240, 0.5]);
+ist("Wechselnd: Start am Donnerstag", wo([], [], wp({ ab: "2026-03-05" }))[0], 1440);
+ist("Wechselnd: Monatsstunden genau", [1, 2, 3, 4, 5, 6, 7].flatMap((n) => Array.from({ length: 12 }, (_, m) => Math.round(R(am(0, 5, 6, 12, 13), wp({ je_woche: n, basis: "monat", minuten: 9600 })).monat(C.plusMonate("2026-01-01", m)).sollGanz))).every((x) => x === 9600), true);
+ist("Wechselnd: jede volle Woche des Jahres", (() => { const r = R(am(0, 5, 6, 12, 13), wp()); let ok = true; for (let m = "2026-01-05"; m < "2026-12-21"; m = C.plusTage(m, 7)) ok &&= r.woche(m).sollGanz === 2400; return ok; })(), true);
+ist("Wechselnd: Umstellung ab Montag lässt altes stehen", (() => { const r = R(am(5, 6, 12, 13), prof({ regelungen: [reg(), reg({ ab: "2026-03-09", je_woche: 5 })] })); return [r.soll("2026-03-07"), r.soll("2026-03-14"), r.soll("2026-03-09")]; })(), [0, 480, 0]);
+ist("Wechselnd: Stunden je Urlaubstag", [C.urlaubMinuten(reg({ je_woche: 4 })), C.urlaubMinuten(reg({ je_woche: 6 }))], [600, 400]);
+// Kalender, Eingabe
+ist("KW", [C.kalenderwoche("2026-12-31"), C.kalenderwoche("2027-01-01"), C.kalenderwoche("2026-01-01"), C.kalenderwoche("2024-12-30")], [{ jahr: 2026, kw: 53 }, { jahr: 2026, kw: 53 }, { jahr: 2026, kw: 1 }, { jahr: 2025, kw: 1 }]);
+ist("Dauer lesen", ["7:30", "7,5", "38.5", "-4", "−0:45", "", "abc", "7:75"].map((x) => C.leseDauer(x)), [450, 450, 2310, -240, -45, null, null, null]); // NaN wird in JSON null
+ist("Geld lesen", ["12,50", "12.5", "1.234,50", "", "5 €", "x"].map((x) => C.leseGeld(x)), [1250, 1250, 123450, 0, 500, null]);
+ist("Dauer zeigen", [C.dauer(-0.2), C.saldoText(90), C.saldoText(-45), C.saldoText(0)], ["0:00", "+1:30", "−0:45", "0:00"]);
+
+// Backend (echtes buch.py)
+const b = await backend(), N = z(T, "20:00");
+const geht = (n, d, wer, j = N) => { try { return b.aktion(n, d, wer, j); } catch (e) { return e.message; } };
+const nichtOk = (name, erg, teil) => ist(name, typeof erg === "string" && erg.includes(teil) ? "abgelehnt" : erg, "abgelehnt");
+const roh = { name: "Bar", person: "Alex", geteilt: false, start_saldo: 0, ende: null, regelungen: [reg()], urlaub: { tage: 28, jahre: {} } };
+const { id } = geht("profil_speichern", roh);
+{
+  const w = geht("profil_speichern", { ...roh, name: "Wechsel", regelungen: [reg({ je_woche: 5, tage: [] })] }, "wer");
+  const s = b.sicht("wer").profile[0].regelungen[0];
+  ist("Wechselnde Tage werden gespeichert", [s.je_woche, s.tage.length], [5, 5]);
+  nichtOk("8 Arbeitstage pro Woche", geht("profil_speichern", { ...roh, regelungen: [reg({ je_woche: 8 })] }, "wer"), "Arbeitstage pro Woche");
+  geht("profil_loeschen", { id: w.id }, "wer");
+}
+geht("einstempeln", { profil: id }, "ich", z(T, "08:00") + 50);
+nichtOk("Doppelt einstempeln", geht("einstempeln", { profil: id }), "schon eingestempelt");
+nichtOk("Fremder Benutzer kommt nicht ran", geht("ausstempeln", { profil: id }, "anderer"), "gibt es nicht");
+ist("Fremder sieht nichts", b.sicht("anderer"), { profile: [], dienste: [], abwesenheiten: [] });
+geht("ausstempeln", { profil: id }, "ich", z(T, "12:00") + 10);
+ist("Stempelzeiten auf Minute", (({ start, ende }) => [start, ende])(b.sicht().dienste[0]), [z(T, "08:00"), z(T, "12:00")]);
+nichtOk("Doppelt ausstempeln", geht("ausstempeln", { profil: id }), "nicht eingestempelt");
+nichtOk("Überschneidung", geht("dienst_speichern", { profil: id, start: z(T, "11:00"), ende: z(T, "13:00") }), "überschneidet");
+geht("einstempeln", { profil: id }, "ich", z(T, "18:00")); const nul = geht("ausstempeln", { profil: id }, "ich", z(T, "18:00") + 20).id;
+ist("Trinkgeld auch nach 0-Minuten-Dienst", geht("dienst_speichern", { ...b.sicht().dienste.find((d) => d.id === nul), trinkgeld: 500 }).id, nul);
+nichtOk("Neuer Dienst mit 0 Minuten", geht("dienst_speichern", { profil: id, start: z(T, "19:00"), ende: z(T, "19:00") }), "nach dem Beginn");
+nichtOk("Ende vor Beginn", geht("dienst_speichern", { profil: id, start: z(T, "14:00"), ende: z(T, "13:00") }), "nach dem Beginn");
+nichtOk("Zukunft", geht("dienst_speichern", { profil: id, start: z(T, "19:00"), ende: z(T, "23:00") }), "Zukunft");
+nichtOk("Pause zu lang", geht("dienst_speichern", { profil: id, start: z(T, "13:00"), ende: z(T, "14:00"), pause: 90 }), "länger");
+ist("Teildienst direkt anschließend", typeof geht("dienst_speichern", { profil: id, start: z(T, "12:00"), ende: z(T, "13:00"), trinkgeld: 1250 }).id, "string");
+geht("abwesenheit_speichern", { profil: id, art: "urlaub", von: "2026-07-01", bis: "2026-07-10" });
+nichtOk("Urlaub doppelt", geht("abwesenheit_speichern", { profil: id, art: "urlaub", von: "2026-07-10", bis: "2026-07-12" }), "schon Urlaub");
+ist("Feiertag im Urlaub erlaubt", typeof geht("abwesenheit_speichern", { profil: id, art: "feiertag", von: "2026-07-03", bis: "2026-07-03" }).id, "string");
+nichtOk("Kein Arbeitstag", geht("profil_speichern", { ...roh, regelungen: [reg({ tage: [] })] }), "Arbeitstag");
+nichtOk("Kaputte Zahl", geht("profil_speichern", { ...roh, regelungen: [reg({ minuten: "40" })] }), "Zahl");
+geht("profil_speichern", { ...roh, id, geteilt: true });
+ist("Geteilter Job sichtbar", b.sicht("anderer").profile[0].eigen, false);
+nichtOk("Geteilten Job nicht löschbar", geht("profil_loeschen", { id }, "anderer"), "angelegt hat");
+geht("profil_loeschen", { id });
+ist("Löschen räumt alles weg", b.sicht(), { profile: [], dienste: [], abwesenheiten: [] });
+
+// Sicherung und Excel
+{
+  const tu = (n, d, wer = "s") => geht(n, d, wer, z("2026-04-20", "12:00"));
+  const j1 = tu("profil_speichern", { ...roh, name: "Café & Bar" }).id, j2 = tu("profil_speichern", { ...roh, name: "Zwei" }).id;
+  for (const [t, a, e, x] of [["2026-03-02", "11:00", "14:00", { trinkgeld: 500 }], ["2026-03-02", "17:00", "22:00", { trinkgeld: 750, notiz: "=1+1 <b>" }], ["2026-03-31", "08:00", "17:00", { trinkgeld: 1000 }], ["2026-04-01", "08:00", "16:30", { trinkgeld: 2025 }]]) tu("dienst_speichern", { profil: j1, start: z(t, a), ende: z(t, e), ...x });
+  tu("abwesenheit_speichern", { profil: j1, art: "urlaub", von: "2026-04-06", bis: "2026-04-12" });
+  geht("einstempeln", { profil: j2 }, "s", z("2026-04-16", "08:00")); geht("ausstempeln", { profil: j2 }, "s", z("2026-04-19", "08:00")); // vergessen: 72 Std.
+  geht("einstempeln", { profil: j2 }, "s", z("2026-04-20", "09:00"));
+  const lang = b.sicht("s").dienste.find((d) => d.profil === j2 && d.ende);
+  ist("Trinkgeld nach vergessenem Ausstempeln", tu("dienst_speichern", { ...lang, trinkgeld: 100 }).id, lang.id);
+  const X = await import("../custom_components/dingo_stempeluhr/frontend/export.js");
+  const vorher = b.sicht("s"), ohneId = (s) => ({ p: s.profile, d: s.dienste.map(({ id, ...d }) => d).sort((a, c) => a.start - c.start), a: s.abwesenheiten.map(({ id, ...a }) => a) });
+  const datei = JSON.parse(await X.sicherung(vorher).text());
+  tu("dienst_loeschen", { id: vorher.dienste[0].id }); tu("profil_loeschen", { id: j2 });
+  ist("Wiederherstellen meldet", tu("wiederherstellen", datei), { jobs: 2, dienste: 6, abwesenheiten: 1 });
+  ist("Wiederhergestellt wie vorher", ohneId(b.sicht("s")), ohneId(vorher));
+  tu("wiederherstellen", datei); ist("Zweimal einspielen verdoppelt nichts", b.sicht("s").dienste.length, 6);
+  const fremd = tu("wiederherstellen", datei, "t"); ist("Andere Person: eigene Kopie", [fremd.jobs, b.sicht("t").profile.some((p) => [j1, j2].includes(p.id)), b.sicht("s").dienste.length], [2, false, 6]);
+  nichtOk("Kaputte Datei", tu("wiederherstellen", { ...datei, dienste: [...datei.dienste, { ...datei.dienste[0], start: datei.dienste[0].start + 60 }] }), "überschneiden");
+  nichtOk("Falsche Datei", tu("wiederherstellen", { art: "x" }), "keine Sicherung");
+  ist("Nach Fehler unverändert", b.sicht("s").dienste.length, 6);
+
+  const s = b.sicht("s"), rx = new C.Rechner(s, s.profile.find((p) => p.id === j1), z("2026-04-20", "12:00"));
+  const lade = async (name, blob) => b.py.FS.writeFile(name, new Uint8Array(await blob.arrayBuffer()));
+  await lade("/alles.xlsx", X.excel(rx, "2026-03-01", "2026-04-30", "Gesamt")); await lade("/monat.xlsx", X.excel(rx, "2026-03-01", "2026-03-31", "März 2026"));
+  await lade("/ohne.xlsx", X.excel(rx, "2026-03-01", "2026-04-30", "Gesamt", { trinkgeld: false })); await lade("/woche.xlsx", X.excel(rx, "2026-03-30", "2026-04-05", "2026 KW 14", { woche: true })); await lade("/jahr.xlsx", X.excel(rx, "2026-01-01", "2026-12-31", "2026"));
+  b.py.globals.set("SOLL", b.py.toPy({ start: rx.start, maerz: rx.monat("2026-03-01").saldo / 60, april: rx.monat("2026-04-01").saldo / 60, konto_maerz: rx.konto("2026-03-31") / 60, konto: rx.konto() / 60 }));
+  ist("März und April", [rx.monat("2026-03-01").trinkgeld, rx.monat("2026-04-01").trinkgeld], [2250, 2025]);
+  await b.py.loadPackage("micropip");
+  aus.push(await b.py.runPythonAsync(await (await fetch("excel_pruefen.py")).text()));
+}
+
+// Anbindung an Home Assistant mit nachgebauten HA-Modulen
+aus.push(await b.py.runPythonAsync(await (await fetch("ha_attrappe.py")).text()));
+} catch (e) { schlecht++; aus.push("FAIL Abbruch: " + (e.stack || e)); }
+if (aus.join("\n").includes("\nFAIL")) schlecht = schlecht || 1;
+document.getElementById("o").textContent = aus.join("\n") + `\nENDE ${schlecht ? "MIT FEHLERN" : "alles gut"}`;
+</script></body></html>

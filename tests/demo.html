@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stempeluhr Demo</title>
+<style>body{margin:0;background:#0c0d0f}</style><body>
+<script type="module">
+import { backend } from "./backend.js";
+import { iso, plusTage, wochentag, datum } from "../custom_components/dingo_stempeluhr/frontend/calc.js";
+import "../custom_components/dingo_stempeluhr/frontend/panel.js";
+const b = await backend(); window.b = b;
+if (!location.search.includes("leer")) { // erfundene Beispieldaten
+  const PAUSEN = [{ grenze: 240, ab: true, minuten: 15 }, { grenze: 360, ab: false, minuten: 30 }, { grenze: 540, ab: false, minuten: 45 }];
+  const heute = iso(new Date()), ab = plusTage(heute, -120);
+  const job = (name, basis, minuten, tage, utage, person = "Alex") => b.aktion("profil_speichern", { name, person, geteilt: false, start_saldo: 0, regelungen: [{ ab, basis, minuten, tage, urlaub_minuten: null, pausen_modus: "dienst", pausen: PAUSEN }], urlaub: { tage: utage, jahre: {} } }).id;
+  const a = job("Restaurant", "woche", 2400, [0, 1, 2, 3, 4], 28), c = job("Lager", "monat", 2400, [5], 8); job("Café", "woche", 1200, [0, 1, 2], 20, "Sam"); job("Kiosk", "woche", 600, [5], 10, "Sam");
+  const z = (t, h, m) => { const d = datum(t); d.setHours(h, m); return d / 1000; };
+  const u1 = plusTage(heute, -40 - wochentag(plusTage(heute, -40)));
+  b.aktion("abwesenheit_speichern", { profil: a, art: "urlaub", von: u1, bis: plusTage(u1, 6) });
+  b.aktion("abwesenheit_speichern", { profil: a, art: "krank", von: plusTage(heute, -12), bis: plusTage(heute, -12) });
+  b.aktion("abwesenheit_speichern", { profil: a, art: "urlaub", von: plusTage(heute, 20), bis: plusTage(heute, 27) });
+  let i = 7; const zufall = (n) => (i = (i * 73 + 41) % 1009) % n;
+  for (let t = ab; t < heute; t = plusTage(t, 1)) {
+    const w = wochentag(t);
+    if (w === 5) b.aktion("dienst_speichern", { profil: c, start: z(t, 6, 0), ende: z(t, 14 + zufall(3), 30) });
+    if (w > 4 || t === plusTage(heute, -12) || (t >= u1 && t <= plusTage(u1, 6))) continue;
+    if (w === 2) { b.aktion("dienst_speichern", { profil: a, start: z(t, 11, 0), ende: z(t, 14, 30), trinkgeld: 800 + zufall(9) * 150 }); b.aktion("dienst_speichern", { profil: a, start: z(t, 17, 0), ende: z(t, 22, zufall(50)), trinkgeld: 1500 + zufall(30) * 100 }); }
+    else b.aktion("dienst_speichern", { profil: a, start: z(t, 10, zufall(30)), ende: z(t, 18 + zufall(2), zufall(59)), trinkgeld: zufall(40) * 100 });
+  }
+}
+// Für die Bilder der Anleitung: ?dienst (eingestempelt), ?tab=uebersicht&sicht=jahr, ?dialog=wechselnd|urlaub
+const q = new URLSearchParams(location.search);
+if (q.has("dienst")) b.aktion("einstempeln", { profil: b.sicht().profile[0].id }, "ich", Date.now() / 1000 - 4.7 * 3600);
+const p = document.createElement("dingo-stempeluhr-panel"); p.hass = b.hass; p.narrow = innerWidth < 870; document.body.append(p);
+if (q.has("tab") || q.has("dialog")) {
+  while (!p.r) await new Promise((r) => setTimeout(r, 50));
+  p.tab = q.get("tab") || p.tab; p.sicht = q.get("sicht") || p.sicht; p.zeichnen();
+  if (q.get("dialog")) p.dialogRegelung(0);
+  const f = p.dlg.querySelector("form")?.elements;
+  if (q.get("dialog") === "wechselnd") { f.frei.value = "1"; f.frei.dispatchEvent(new Event("input", { bubbles: true })); }
+  if (q.get("dialog") === "urlaub") { p.dialogAbwesenheit(null, p.r.heute); }
+}
+</script></body></html>

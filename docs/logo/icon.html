@@ -1,0 +1,25 @@
+<!DOCTYPE html><meta charset="utf-8"><!-- Quelle des Icons, Entwurf über ?v=a|b|c. Rendern mit rendern.sh. Dingo: dingo-vorlage.jpg wie bei Dingo Home Guard. -->
+<style>html,body{margin:0;background:transparent}svg{display:block;width:100vw;height:100vh}</style><script>
+const v = new URLSearchParams(location.search).get("v") || "a", GOLD = "#E8B04B", HELL = "#F1F1EF", MINT = "#7FD1AE", DUNKEL = "#121823";
+// Umriss des Kopfes in den Maßen der Vorlage (1024), deckt die Uhr dahinter ab
+const KOPF = "M123 670C200 610 235 560 262 470C285 400 310 370 344 338C342 290 355 260 380 220C425 145 440 108 456 108C478 112 505 185 524 252L533 238L632 135C645 160 640 210 627 278C665 300 695 330 712 345C722 365 722 390 738 398L885 480C900 492 895 510 880 535C855 575 850 580 825 592C800 625 770 635 740 633C700 628 660 615 635 617C590 630 572 670 577 715C590 770 590 800 580 830C565 880 545 900 518 930L465 880C370 750 270 680 123 670Z";
+const dingo = (x, y, s, farbe, grund, rand = 0) => `<g transform="translate(${x} ${y}) scale(${s / 1024})"><path d="${KOPF}" fill="${grund}" stroke="${grund}" stroke-width="${rand * 1024 / s}" stroke-linejoin="round"/><rect width="1024" height="1024" fill="${farbe}" mask="url(#dm)"/></g>`;
+const zeiger = (x, y, w, l, b, f) => { const a = w * Math.PI / 180; return `<path d="M${x} ${y}L${x + Math.sin(a) * l} ${y - Math.cos(a) * l}" stroke="${f}" stroke-width="${b}" stroke-linecap="round"/>`; };
+const striche = (x, y, r, l, b, f, stunden) => stunden.map((i) => { const a = i * Math.PI / 6, q = i % 3 ? 0 : 5, p = (d) => `${x + Math.sin(a) * d} ${y - Math.cos(a) * d}`; return `<path d="M${p(r)}L${p(r - l - q)}" stroke="${f}" stroke-width="${b + (q ? 2 : 0)}" stroke-linecap="round"/>`; }).join("");
+const kreis = (r, f, st = "none", b = 0) => `<circle cx="128" cy="128" r="${r}" fill="${f}" stroke="${st}" stroke-width="${b}"/>`;
+const E = {
+  // Uhr taucht hinter dem Dingo auf
+  a: () => `<clipPath id="k"><rect x="8" y="8" width="240" height="240" rx="56"/></clipPath><g clip-path="url(#k)"><rect width="256" height="256" fill="url(#bl)"/>
+    <circle cx="151" cy="105" r="83" fill="#1F2A3C" stroke="${HELL}" stroke-width="12"/>${striche(151, 105, 69, 6, 6, HELL, [0, 1, 2, 3, 10, 11])}${zeiger(151, 105, 0, 41, 10, MINT)}${zeiger(151, 105, 90, 31, 10, MINT)}<circle cx="151" cy="105" r="8" fill="${MINT}"/>
+    ${dingo(-6, 68, 208, GOLD, DUNKEL, 9)}</g>`,
+  // Der Dingo sitzt im Zifferblatt, die Zeiger kommen hinter ihm hervor
+  b: () => `<clipPath id="k"><circle cx="128" cy="128" r="106"/></clipPath>${kreis(114, "url(#bl)", GOLD, 12)}${striche(128, 128, 98, 7, 5, HELL, [0, 1, 2, 3, 4, 5, 9, 10, 11])}
+    ${zeiger(128, 128, 30, 76, 9, MINT)}${zeiger(128, 128, 85, 60, 9, MINT)}<g clip-path="url(#k)">${dingo(-1, 52, 222, GOLD, DUNKEL, 6)}</g>${kreis(114, "none", GOLD, 12)}`,
+  // Halb Dingo, halb Uhr: Farben wechseln in der Mitte
+  c: () => { const bild = (l, g, z) => `${kreis(120, g)}${striche(128, 128, 108, 9, 6, l, [1, 2, 3, 4, 5, 9, 10, 11])}${zeiger(128, 128, 30, 80, 10, z)}${zeiger(128, 128, 85, 62, 10, z)}<g clip-path="url(#k)">${dingo(-1, 50, 226, l, g, 6)}</g>`;
+    return `<clipPath id="k"><circle cx="128" cy="128" r="120"/></clipPath><clipPath id="l"><path d="M0 0H128V256H0z"/></clipPath><clipPath id="r"><path d="M128 0H256V256H128z"/></clipPath><g clip-path="url(#l)">${bild(GOLD, "#141A26", MINT)}</g><g clip-path="url(#r)">${bild("#141A26", GOLD, "#141A26")}</g>${kreis(118, "none", GOLD, 6)}`; },
+};
+document.write(`<svg viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22304A"/><stop offset=".6" stop-color="#141A26"/><stop offset="1" stop-color="#0F131B"/></linearGradient>
+<filter id="inv" color-interpolation-filters="sRGB"><feColorMatrix values="-1 0 0 0 1 -1 0 0 0 1 -1 0 0 0 1 0 0 0 1 0"/><feComponentTransfer><feFuncR type="linear" slope="2.2" intercept="-.6"/><feFuncG type="linear" slope="2.2" intercept="-.6"/><feFuncB type="linear" slope="2.2" intercept="-.6"/></feComponentTransfer></filter>
+<mask id="dm" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><image href="dingo-vorlage.jpg" width="1024" height="1024" filter="url(#inv)"/></mask></defs>${E[v]()}</svg>`);
+</script>

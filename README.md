@@ -1,0 +1,229 @@
+<img src="https://raw.githubusercontent.com/Dingosworld/dingo-stempeluhr/main/custom_components/dingo_stempeluhr/brand/icon@2x.png" width="120" align="right" alt="Icon: ein goldener Dingo, dahinter eine Uhr">
+
+# Dingo Stempeluhr
+
+**Deine eigene Stempeluhr in Home Assistant: Arbeitszeit, Pausen, Überstunden, Urlaub und Trinkgeld.**
+
+Ein Tipp beim Kommen, ein Tipp beim Gehen. Die Pause zieht die Stempeluhr selbst ab, die Überstunden rechnet sie mit. Handy und PC zeigen denselben Stand, und alle Daten bleiben bei dir zu Hause.
+
+*[English summary below](#english)*
+
+![Die Stempeluhr als Seite am PC, davor die Karte fürs Dashboard](https://raw.githubusercontent.com/Dingosworld/dingo-stempeluhr/main/docs/vorschau.png)
+
+**Inhalt:** [Was sie kann](#was-sie-kann) · [So sieht es aus](#so-sieht-es-aus) · [Installation](#installation) · [Die ersten Schritte](#die-ersten-schritte) · [Dashboard-Karte](#dashboard-karte) · [Besonderheiten](#besonderheiten) · [So wird gerechnet](#so-wird-gerechnet) · [Export und Sicherung](#export-und-sicherung) · [Häufige Fragen](#häufige-fragen)
+
+## Was sie kann
+
+- ⏱️ **Stempeln mit einem Tipp**, auf der eigenen Seite oder direkt auf dem Dashboard. Auch mehrmals am Tag (Teildienst) und über Mitternacht
+- ☕ **Pausen automatisch:** 15 Minuten ab 4 Stunden, 30 Minuten nach 6, 45 Minuten nach 9. Jede Grenze ist änderbar, auch die Pause eines einzelnen Dienstes
+- 📈 **Überstunden und Minusstunden** pro Tag, Woche, Monat und Jahr, dazu ein laufendes Stundenkonto
+- 🌴 **Urlaub** von bis, auch halbe Tage, mit Anspruch und Resturlaub. Dazu Krankheit und Feiertage
+- 🔄 **Wechselnde freie Tage** für Gastronomie und Schichtdienst, mit Samstag und Sonntag als normalen Arbeitstagen
+- 💶 **Trinkgeld und Notiz** nach dem Ausstempeln, beides freiwillig
+- 👥 **Mehrere Jobs und mehrere Personen**, jeder Job mit eigenen Regeln
+- 🔔 **Ausstempeln vergessen?** Nach 10 Stunden fragt die Uhr nach
+- ✏️ **Alles nachträglich änderbar:** Dienste nachtragen, Zeiten korrigieren, löschen
+- 📊 **Excel-Export**, wahlweise mit oder ohne Trinkgeld, und eine Sicherungsdatei zum Wiedereinspielen
+
+## So sieht es aus
+
+Alle Bilder zeigen erfundene Beispieldaten.
+
+### Die Karte fürs Dashboard
+
+Mint heißt eingestempelt, Hellblau ausgestempelt. Das große Rund ist der Knopf. Darunter stehen die Stunden und die Über- oder Minusstunden für Woche, Monat und Jahr.
+
+![Drei Karten: eingestempelt, ausgestempelt und die Nachfrage nach vergessenem Ausstempeln](https://raw.githubusercontent.com/Dingosworld/dingo-stempeluhr/main/docs/bilder/karte.png)
+
+Nach dem Ausstempeln kommen zwei kurze Fragen: erst das Trinkgeld, dann eine Notiz. Links siehst du eine Karte, die fest auf eine zweite Person eingestellt ist.
+
+![Drei Karten: feste zweite Person, Frage nach Trinkgeld, Frage nach einer Notiz](https://raw.githubusercontent.com/Dingosworld/dingo-stempeluhr/main/docs/bilder/fragen.png)
+
+### Die Seite in der Seitenleiste
+
+![Startseite: im Dienst, mit Überstunden, Resturlaub und Trinkgeld](https://raw.githubusercontent.com/Dingosworld/dingo-stempeluhr/main/docs/bilder/seite.png)
+
+### Übersicht für Woche, Monat und Jahr
+
+![Monatsübersicht mit Diagramm und jedem einzelnen Tag](https://raw.githubusercontent.com/Dingosworld/dingo-stempeluhr/main/docs/bilder/monat.png)
+
+<details>
+<summary><b>Mehr Bilder: Jahr, Urlaub, Backend und Excel</b></summary>
+
+**Das ganze Jahr**
+
+![Jahresübersicht mit allen Monaten](https://raw.githubusercontent.com/Dingosworld/dingo-stempeluhr/main/docs/bilder/jahr.png)
+
+**Urlaub**
+
+![Urlaubsseite mit Anspruch, genommenen und geplanten Tagen](https://raw.githubusercontent.com/Dingosworld/dingo-stempeluhr/main/docs/bilder/urlaub.png)
+
+**Backend: Zeiten, Pausen, Urlaub, Jobs und Export**
+
+![Backend mit allen Einstellungen](https://raw.githubusercontent.com/Dingosworld/dingo-stempeluhr/main/docs/bilder/backend.png)
+
+**Excel: jeder Monat auf einem Blatt**
+
+![Excel-Blatt für einen Monat, vom 1. bis zum letzten Tag, darunter die Summen](https://raw.githubusercontent.com/Dingosworld/dingo-stempeluhr/main/docs/bilder/excel-monat.png)
+
+**Excel: Übersicht über alle Monate**
+
+![Excel-Blatt mit einer Zeile pro Monat und der Gesamtsumme](https://raw.githubusercontent.com/Dingosworld/dingo-stempeluhr/main/docs/bilder/excel-uebersicht.png)
+
+</details>
+
+## Installation
+
+Du brauchst Home Assistant ab Version 2025.1. Getestet ist die Stempeluhr mit 2026.12. Die Oberfläche ist auf Deutsch.
+
+[![In deinem Home Assistant öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Dingosworld&repository=dingo-stempeluhr&category=integration)
+
+1. Auf den Knopf oben klicken. Dein Home Assistant öffnet sich und fragt, ob du das Projekt hinzufügen möchtest.
+2. „Dingo Stempeluhr“ installieren.
+3. Home Assistant neu starten.
+4. **Einstellungen → Geräte & Dienste → Integration hinzufügen** und „Dingo Stempeluhr“ auswählen.
+5. Die Seite im Browser mit Strg+F5 neu laden. In der Companion-App die App einmal ganz schließen und neu öffnen.
+
+Danach steht **Stempeluhr** in der Seitenleiste.
+
+<details>
+<summary>Der Knopf klappt nicht? So geht es von Hand</summary>
+
+**Home Assistant ab 2026.11 (Marketplace):** **Einstellungen → Marketplace** öffnen und oben rechts das Hinzufügen per Link wählen (englisch „Add from link“). `https://github.com/Dingosworld/dingo-stempeluhr` eintragen und hinzufügen. Dafür muss GitHub verbunden sein, der Marketplace fragt bei Bedarf danach.
+
+**Ältere Versionen mit [HACS](https://hacs.xyz):** In HACS oben rechts auf die drei Punkte tippen, **Benutzerdefinierte Repositories** öffnen, dieselbe Adresse eintragen und als Typ **Integration** wählen.
+
+Danach oben bei Schritt 2 weitermachen.
+
+**Ganz ohne Marketplace und HACS:** Den Ordner `custom_components/dingo_stempeluhr` nach `/config/custom_components/` kopieren und bei Schritt 3 weitermachen.
+
+</details>
+
+## Die ersten Schritte
+
+1. **Stempeluhr** in der Seitenleiste öffnen und auf **Job anlegen** tippen.
+2. Name, Stunden pro Woche oder Monat, Arbeitstage und Urlaubstage eintragen.
+3. Bei **Stunden zählen ab** festlegen, ab wann gerechnet wird. Bringst du schon Über- oder Minusstunden mit, kommen sie in **Startsaldo**.
+4. **Einstempeln.** Fertig.
+
+Pausenregeln, Urlaubsanspruch und weitere Jobs findest du unter **Backend**.
+
+## Dashboard-Karte
+
+Dashboard bearbeiten, Karte hinzufügen, „Dingo Stempeluhr“ wählen. Alles lässt sich dort anklicken. Als YAML sieht es so aus:
+
+```yaml
+type: custom:dingo-stempeluhr-card
+# person: Sam          nur die Jobs dieser Person zeigen
+# job: Restaurant      nur diesen Job zeigen
+# name: Stempeluhr     eigener Titel
+# show_logo: true      Icon im Kopf zeigen
+```
+
+## Besonderheiten
+
+### Wechselnde freie Tage
+
+In der Gastronomie oder im Schichtdienst liegt das Wochenende selten auf Samstag und Sonntag. Stell dafür beim Job unter **Freie Tage** auf **Wechselnde freie Tage** und gib nur an, wie viele Tage pro Woche du arbeitest.
+
+<img src="https://raw.githubusercontent.com/Dingosworld/dingo-stempeluhr/main/docs/bilder/wechselnd.png" width="480" alt="Einstellung für wechselnde freie Tage mit 5 Arbeitstagen pro Woche">
+
+Ein Beispiel mit 40 Stunden an 5 Tagen:
+
+| Situation | Was die Stempeluhr daraus macht |
+|---|---|
+| Montag und Dienstag frei, Mittwoch bis Sonntag gearbeitet | ganz normale Woche, kein Minus |
+| Mitten in der Woche ein freier Tag | kein Minus, solange die 5 Tage noch zu schaffen sind |
+| Ein sechster Arbeitstag | zählt komplett als Überstunden |
+| Am Samstag krank, obwohl Dienst gewesen wäre | 8 Stunden werden gutgeschrieben |
+| Urlaub von Montag bis Sonntag | 5 Urlaubstage |
+| 4 Tage gearbeitet, danach Freitag bis Sonntag Urlaub | nur 1 Urlaubstag |
+
+Arbeit, Krankheit, Feiertag und Urlaub zählen zusammen also höchstens so viele Tage pro Woche, wie du eingestellt hast. Am besten gilt die Einstellung ab einem Montag. Trägst du Urlaub im Voraus ein und die Dienste derselben Woche fehlen noch, ist die Zahl der Urlaubstage vorläufig. Sie passt sich an, sobald du gestempelt hast.
+
+### Teildienst
+
+Mittags arbeiten, abends noch einmal: einfach wieder einstempeln. Beide Dienste zählen zum selben Tag. Ob die Pause für jeden Dienst einzeln oder für den ganzen Tag zusammen gerechnet wird, stellst du beim Job ein.
+
+### Mehrere Jobs
+
+Jeder Job hat eigene Stunden, Pausen, Urlaubstage und ein eigenes Stundenkonto. Gewechselt wird über ein Aufklappfeld, damit niemand aus Versehen im falschen Job stempelt. Bist du in einem anderen Job noch eingestempelt, steht das dabei.
+
+### Mehrere Personen
+
+- **Jeder mit eigenem Benutzer in Home Assistant:** Jeder sieht nur seine eigenen Jobs. Einen Job kannst du für alle freigeben, dann können ihn auch alle ändern.
+- **Mehrere Personen unter einem Benutzer:** Trag beim neuen Job einfach einen anderen Namen bei „Person“ ein. Auf der Karte wählst du die Person aus oder stellst sie in den Karteneinstellungen fest ein. Änderst du den Namen später, musst du ihn auch in der Karte ändern.
+
+An einem Wandtablet mit eigenem Benutzer erscheinen nur Jobs, die du für alle freigegeben hast.
+
+### Stempeln vergessen
+
+- **Ausstempeln vergessen:** Nach 10 Stunden fragt die Uhr nach. Du trägst die richtige Uhrzeit ein oder tippst auf „Ich arbeite noch“.
+- **Einstempeln vergessen:** Jetzt einstempeln und danach im Backend den Beginn korrigieren.
+- **Ganzen Dienst vergessen:** Im Backend auf **Nachtragen** tippen oder in der Übersicht den Tag öffnen.
+
+### Neuer Vertrag
+
+Ändern sich deine Stunden, legst du im Backend eine **Neue Regelung** mit „Gültig ab“ an. Alles davor bleibt, wie es war.
+
+## So wird gerechnet
+
+- Ein Dienst zählt zu dem Tag, an dem er begonnen hat.
+- „Ab 4 Stunden“ gilt schon bei genau 4:00, „nach 6 Stunden“ erst ab 6:01.
+- Bei festen Arbeitstagen verteilt sich das Soll gleichmäßig auf diese Tage. Nur sie kosten Urlaubstage.
+- Der heutige Tag zählt in den Überstunden erst, wenn du ausgestempelt hast.
+- **Feiertage trägst du selbst ein**, sie werden nicht automatisch erkannt. Feiertag und Krankheit gehen vor Urlaub, dieser Urlaubstag bleibt dir also.
+
+Die voreingestellten Pausen sind nur ein Vorschlag. Was für dich gilt, steht in deinem Vertrag und im Gesetz. Die Stempeluhr ist für deinen eigenen Überblick gedacht und ersetzt keine Zeiterfassung des Arbeitgebers.
+
+## Export und Sicherung
+
+- **Excel:** in der Übersicht für den gezeigten Zeitraum, im Backend für alles. Jeder Monat steht auf einem eigenen Blatt, vom 1. bis zum letzten Tag, darunter Summen und Plus- oder Minusstunden. Bei mehreren Monaten liegt vorn eine Übersicht. Beim Speichern wählst du „Mit Trinkgeld“ oder „Ohne Trinkgeld“. Zum Ansehen: [Beispiel mit Trinkgeld](docs/Beispiel-Export.xlsx) und [ohne](docs/Beispiel-Export%20ohne%20Trinkgeld.xlsx).
+- **Stunden in Excel** sind Dezimalzahlen, damit Excel damit rechnen kann: 7,50 bedeutet 7 Stunden 30 Minuten.
+- **Sicherungsdatei:** im Backend speichern und dort wieder einspielen. Gibt es einen Job schon, ersetzt ihn der Stand aus der Datei.
+- **Sicherung von Home Assistant:** Deine Zeiten stecken in jeder vollständigen Sicherung. Lädt eine App diese nach Google Drive hoch, sind sie auch dort enthalten.
+
+## Häufige Fragen
+
+**Die Karte fehlt oder zeigt einen Fehler.** Lade die Seite mit Strg+F5 neu oder schließe die App einmal ganz.
+
+**Wo liegen meine Daten?** In deinem Home Assistant, in der Datei `/config/.storage/dingo_stempeluhr`. Nichts davon geht ins Internet.
+
+**Was passiert, wenn ich die Integration entferne?** Die Zeiten bleiben gespeichert. Richtest du sie wieder ein, ist alles noch da.
+
+**Ich habe „Kein Trinkgeld“ getippt, es gab aber doch welches.** Öffne den Dienst im Backend und trag es nach.
+
+**Kann jemand anderes meine Zeiten sehen?** Auf der Seite und der Karte nur, wenn du den Job für alle freigibst. Wer Zugriff auf die Dateien oder Sicherungen deines Home Assistant hat, kann sie dort lesen.
+
+## Ausprobieren ohne Home Assistant
+
+Projekt herunterladen, unter Windows `tests/server.ps1` mit PowerShell starten und im Browser öffnen:
+
+- Demo mit Beispieldaten: http://localhost:8377/tests/demo.html
+- Karten: http://localhost:8377/tests/karte.html
+- Prüfungen: http://localhost:8377/tests/test.html
+
+Dafür brauchst du Internet, weil Python hier im Browser läuft (Pyodide).
+
+---
+
+## English
+
+**Dingo Stempeluhr is a personal time clock for Home Assistant.** Clock in and out with one tap, on its own sidebar page or on a dashboard card. The user interface is in German only.
+
+- Automatic breaks with editable rules, split shifts and shifts past midnight
+- Overtime per day, week, month and year, plus a running balance
+- Vacation, sick days and public holidays (holidays are entered by hand)
+- Rotating days off for hospitality and shift work: you only set the number of working days per week
+- Optional tip and note after each shift
+- Several jobs and several people, private per Home Assistant user unless shared
+- A reminder after 10 hours in case you forgot to clock out, and every entry can be edited later
+- Excel export with or without tips, and a backup file you can restore
+
+**Install:** use the button above, or add `https://github.com/Dingosworld/dingo-stempeluhr` as a custom repository (type: integration) in HACS or the Marketplace. Install it, restart Home Assistant, then add “Dingo Stempeluhr” under **Settings → Devices & services**. Reload the page once.
+
+All data stays in your Home Assistant.
+
+## Lizenz
+
+[MIT](LICENSE)

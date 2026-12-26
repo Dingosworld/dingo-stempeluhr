@@ -1,0 +1,10 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Dingo Stempeluhr",
+        "description": "Legt die Stempeluhr in die Seitenleiste. Jobs, Stunden und Pausen richtest du dort ein."
+      }
+    }
+  }
+}
