@@ -19,7 +19,7 @@ Ein Tipp beim Kommen, ein Tipp beim Gehen. Die Pause zieht die Stempeluhr selbst
 - 📈 **Überstunden und Minusstunden** pro Tag, Woche, Monat und Jahr, dazu ein laufendes Stundenkonto
 - 🌴 **Urlaub** von bis, auch halbe Tage, mit Anspruch und Resturlaub. Dazu Krankheit und Feiertage
 - 🔄 **Wechselnde freie Tage** für Gastronomie und Schichtdienst, mit Samstag und Sonntag als normalen Arbeitstagen
-- 💶 **Trinkgeld und Notiz** nach dem Ausstempeln, beides freiwillig
+- 💶 **Trinkgeld und Notiz** nach dem Ausstempeln, beides freiwillig. Trinkgeld lässt sich pro Job ganz abschalten
 - 👥 **Mehrere Jobs und mehrere Personen**, jeder Job mit eigenen Regeln
 - 🔔 **Ausstempeln vergessen?** Nach 10 Stunden fragt die Uhr nach
 - ✏️ **Alles nachträglich änderbar:** Dienste nachtragen, Zeiten korrigieren, löschen
@@ -162,6 +162,10 @@ Mittags arbeiten, abends noch einmal: einfach wieder einstempeln. Beide Dienste 
 
 Jeder Job hat eigene Stunden, Pausen, Urlaubstage und ein eigenes Stundenkonto. Gewechselt wird über ein Aufklappfeld, damit niemand aus Versehen im falschen Job stempelt. Bist du in einem anderen Job noch eingestempelt, steht das dabei.
 
+### Job ohne Trinkgeld
+
+Bekommst du in einem Job kein Trinkgeld, nimmst du im Backend unter „Personen und Jobs“ beim Job den Haken **Trinkgeld erfassen** heraus. Dann fragt die Uhr nicht mehr danach, und es verschwindet aus Karten, Übersichten und Excel. Andere Jobs bleiben, wie sie sind. Schon eingetragene Beträge bleiben gespeichert und sind wieder da, wenn du den Haken neu setzt.
+
 ### Mehrere Personen
 
 - **Jeder mit eigenem Benutzer in Home Assistant:** Jeder sieht nur seine eigenen Jobs. Einen Job kannst du für alle freigeben, dann können ihn auch alle ändern.
@@ -233,7 +237,7 @@ Dafür brauchst du Internet, weil Python hier im Browser läuft (Pyodide).
 - Several jobs and several people, private per Home Assistant user unless shared
 - A reminder after 10 hours in case you forgot to clock out, and every entry can be edited later
 - Four dashboard cards (clock, overview, vacation, back end), so it also works without the sidebar
-- Excel export with or without tips, and a backup file you can restore
+- Excel export with or without tips (tips can be switched off per job), and a backup file you can restore
 
 **Install:** use the button above, or add `https://github.com/Dingosworld/dingo-stempeluhr` as a custom repository (type: integration) in HACS or the Marketplace. Install it, restart Home Assistant, then add “Dingo Stempeluhr” under **Settings → Devices & services**. Reload the page once.
 

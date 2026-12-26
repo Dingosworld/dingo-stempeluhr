@@ -1,5 +1,5 @@
 import {
-  Rechner, datum, dauer, geld, iso, kalenderwoche, leseDauer, leseGeld, leseZahl, monatsErster, monatsLetzter,
+  Rechner, mitTrinkgeld, datum, dauer, geld, iso, kalenderwoche, leseDauer, leseGeld, leseZahl, monatsErster, monatsLetzter,
   arbeiteNoch, montag, personen, personKey, plusMonate, plusTage, saldoText, tagVon, tage, tageJeWoche, urlaubMinuten, vergessen, zahl,
 } from "./calc.js";
 import { CSS } from "./styles.js";
@@ -92,6 +92,7 @@ export class StempeluhrPanel extends HTMLElement {
   // Die Karten für einzelne Bereiche (karten.js) schränken Jobs ein und haben einen anderen Kopf.
   get merker() { return MERKER; }
   get jobs() { return this.daten.profile; }
+  get tg() { return mitTrinkgeld(this.profil); }
   get profil() { return this.jobs.find((p) => p.id === this.jobId) || this.jobs[0]; }
   merken(id) {
     this.jobId = id;
@@ -169,10 +170,10 @@ export class StempeluhrPanel extends HTMLElement {
       <div class="gitter">${karte("Diese Woche", w)}${karte(monatLang(r.heute), m)}${karte(String(jahr), j)}
         <div class="karte"><h3>Stundenkonto gesamt</h3><div class="gross">${saldo(r.konto())} <small>Std.</small></div><p class="neben">Seit ${voll(r.start)}${this.profil.start_saldo ? `, inklusive Startsaldo ${saldoText(this.profil.start_saldo)}` : ""}</p></div></div>
       ${j.laeuft ? '<p class="neben">Der laufende Tag zählt hier erst, wenn du ausgestempelt hast.</p>' : ""}
-      <div class="abschnitt"><h2>Urlaub und Trinkgeld</h2></div>
+      <div class="abschnitt"><h2>${this.tg ? "Urlaub und Trinkgeld" : "Urlaub"}</h2></div>
       <div class="gitter">
         <div class="karte"><h3>Resturlaub ${jahr}</h3><div class="gross">${zahl(u.rest)} <small>von ${zahl(u.gesamt)} ${u.gesamt === 1 ? "Tag" : "Tagen"}</small></div><p class="neben">Entspricht ${dauer(u.rest * u.minutenJeTag)} Std.</p></div>
-        <div class="karte"><h3>Trinkgeld ${monatLang(r.heute)}</h3><div class="gross">${geld(m.trinkgeld)}</div><p class="neben">Heute ${geld(h.trinkgeld)}, im Jahr ${geld(j.trinkgeld)}</p></div>
+        ${this.tg ? `<div class="karte"><h3>Trinkgeld ${monatLang(r.heute)}</h3><div class="gross">${geld(m.trinkgeld)}</div><p class="neben">Heute ${geld(h.trinkgeld)}, im Jahr ${geld(j.trinkgeld)}</p></div>` : ""}
       </div>`;
   }
 
@@ -202,7 +203,7 @@ export class StempeluhrPanel extends HTMLElement {
       <div class="karte"><h3>${Math.round(p.saldo) < 0 ? "Minusstunden" : "Überstunden"}</h3><div class="gross">${saldo(p.saldo)} <small>Std.</small></div><p class="neben">Soll ${dauer(p.soll)} Std.${Math.round(p.sollGanz) !== Math.round(p.soll) ? ` bis jetzt, ${dauer(p.sollGanz)} insgesamt` : ""}</p></div>
       <div class="karte"><h3>Gearbeitet</h3><div class="gross">${dauer(p.arbeit)} <small>Std.</small></div><p class="neben">An ${p.arbeitstage} ${p.arbeitstage === 1 ? "Tag" : "Tagen"}, ${dauer(p.pause)} Std. Pause</p></div>
       <div class="karte"><h3>Urlaub, Krank, Feiertag</h3><div class="gross">${dauer(p.gutschrift)} <small>Std.</small></div><p class="neben">${tageText(p.urlaub)} Urlaub im Zeitraum</p></div>
-      <div class="karte"><h3>Trinkgeld</h3><div class="gross">${geld(p.trinkgeld)}</div>${p.arbeitstage && p.trinkgeld ? `<p class="neben">${geld(p.trinkgeld / p.arbeitstage)} pro Arbeitstag</p>` : ""}</div></div>
+      ${this.tg ? `<div class="karte"><h3>Trinkgeld</h3><div class="gross">${geld(p.trinkgeld)}</div>${p.arbeitstage && p.trinkgeld ? `<p class="neben">${geld(p.trinkgeld / p.arbeitstage)} pro Arbeitstag</p>` : ""}</div>` : ""}</div>
       ${p.laeuft ? '<p class="neben">Der laufende Dienst zählt erst, wenn du ausgestempelt hast.</p>' : ""}`;
   }
 
@@ -225,7 +226,7 @@ export class StempeluhrPanel extends HTMLElement {
   }
 
   tabelleTage(p) {
-    const r = this.r;
+    const r = this.r, tg = (x, el) => this.spalteTrinkgeld(x, el);
     let html = "";
     for (const t of tage(p.von, p.bis)) {
       const d = r.tag(t), leer = !d.dienste.length && !d.gutschrift && !d.urlaub;
@@ -235,31 +236,33 @@ export class StempeluhrPanel extends HTMLElement {
       html += `<tr data-act="tag" data-arg="${t}" class="${t === r.heute ? "heute" : ""} ${leer ? "frei" : ""}"><td><button class="link" data-act="tag" data-arg="${t}">${wtKurz(t).replace(".", "")} ${kurz(t)}</button></td>
         <td class="l">${[zeiten, art].filter(Boolean).join("<br>")}${unten ? `<small class="schmal">${unten}</small>` : ""}</td>
         <td class="breit-nur">${d.pause ? dauer(d.pause) : ""}</td><td>${leer ? "" : dauer(d.ist)}</td><td class="breit-nur">${d.soll ? dauer(d.soll) : ""}</td>
-        <td>${d.zaehlt && !(leer && !d.soll) ? saldo(d.saldo) : d.laeuft ? "läuft" : ""}</td><td class="breit-nur">${d.trinkgeld ? geld(d.trinkgeld) : ""}</td></tr>`;
+        <td>${d.zaehlt && !(leer && !d.soll) ? saldo(d.saldo) : d.laeuft ? "läuft" : ""}</td>${tg(d.trinkgeld ? geld(d.trinkgeld) : "")}</tr>`;
       if (this.sicht === "monat" && (datum(t).getDay() === 0 || t === p.bis)) {
         const w = r.woche(t);
-        html += `<tr class="kw" data-act="woche" data-arg="${t}"><td><button class="link" data-act="woche" data-arg="${t}">KW ${kalenderwoche(t).kw}</button></td><td class="l">ganze Woche</td><td class="breit-nur">${dauer(w.pause)}</td><td>${dauer(w.ist)}</td><td class="breit-nur">${dauer(w.soll)}</td><td>${saldo(w.saldo)}</td><td class="breit-nur">${geld(w.trinkgeld)}</td></tr>`;
+        html += `<tr class="kw" data-act="woche" data-arg="${t}"><td><button class="link" data-act="woche" data-arg="${t}">KW ${kalenderwoche(t).kw}</button></td><td class="l">ganze Woche</td><td class="breit-nur">${dauer(w.pause)}</td><td>${dauer(w.ist)}</td><td class="breit-nur">${dauer(w.soll)}</td><td>${saldo(w.saldo)}</td>${tg(geld(w.trinkgeld))}</tr>`;
       }
     }
-    return `<table><thead><tr><th>Tag</th><th class="l">Zeiten</th><th class="breit-nur">Pause</th><th>Stunden</th><th class="breit-nur">Soll</th><th>+/−</th><th class="breit-nur">Trinkgeld</th></tr></thead><tbody>${html}</tbody>
-      <tfoot><tr><td>${this.sicht === "monat" ? "Monat" : "Woche"}</td><td></td><td class="breit-nur">${dauer(p.pause)}</td><td>${dauer(p.ist)}</td><td class="breit-nur">${dauer(p.soll)}</td><td>${saldo(p.saldo)}</td><td class="breit-nur">${geld(p.trinkgeld)}</td></tr></tfoot></table>`;
+    return `<table><thead><tr><th>Tag</th><th class="l">Zeiten</th><th class="breit-nur">Pause</th><th>Stunden</th><th class="breit-nur">Soll</th><th>+/−</th>${tg("Trinkgeld", "th")}</tr></thead><tbody>${html}</tbody>
+      <tfoot><tr><td>${this.sicht === "monat" ? "Monat" : "Woche"}</td><td></td><td class="breit-nur">${dauer(p.pause)}</td><td>${dauer(p.ist)}</td><td class="breit-nur">${dauer(p.soll)}</td><td>${saldo(p.saldo)}</td>${tg(geld(p.trinkgeld))}</tr></tfoot></table>`;
   }
 
+  spalteTrinkgeld(inhalt, el = "td") { return this.tg ? `<${el} class="breit-nur">${inhalt}</${el}>` : ""; }
+
   tabelleJahr(p) {
-    const r = this.r, j = p.von.slice(0, 4);
+    const r = this.r, j = p.von.slice(0, 4), tg = (x, el) => this.spalteTrinkgeld(x, el);
     const zeile = (act, arg, name, sub, x) => {
       const leer = !x.ist && !x.soll && !x.trinkgeld;
       return `<tr data-act="${act}" data-arg="${arg}" class="${leer ? "frei" : ""} ${x.von <= r.heute && r.heute <= x.bis ? "heute" : ""}"><td><button class="link" data-act="${act}" data-arg="${arg}">${name}</button>${sub ? `<small>${sub}</small>` : ""}${x.trinkgeld ? `<small class="schmal">Trinkgeld ${geld(x.trinkgeld)}</small>` : ""}</td>
-        <td>${leer ? "" : dauer(x.ist)}</td><td>${leer ? "" : dauer(x.soll)}</td><td>${leer ? "" : saldo(x.saldo)}</td><td class="breit-nur">${x.urlaub ? tageText(x.urlaub) : ""}</td><td class="breit-nur">${x.trinkgeld ? geld(x.trinkgeld) : ""}</td></tr>`;
+        <td>${leer ? "" : dauer(x.ist)}</td><td>${leer ? "" : dauer(x.soll)}</td><td>${leer ? "" : saldo(x.saldo)}</td><td class="breit-nur">${x.urlaub ? tageText(x.urlaub) : ""}</td>${tg(x.trinkgeld ? geld(x.trinkgeld) : "")}</tr>`;
     };
-    const kopf = (n) => `<thead><tr><th>${n}</th><th>Stunden</th><th>Soll</th><th>+/−</th><th class="breit-nur">Urlaub</th><th class="breit-nur">Trinkgeld</th></tr></thead>`;
+    const kopf = (n) => `<thead><tr><th>${n}</th><th>Stunden</th><th>Soll</th><th>+/−</th><th class="breit-nur">Urlaub</th>${tg("Trinkgeld", "th")}</tr></thead>`;
     const monate = Array.from({ length: 12 }, (_, i) => { const t = `${j}-${String(i + 1).padStart(2, "0")}-01`; return zeile("monat", t, monatLang(t), "", r.monat(t)); }).join("");
     let wochen = "";
     for (let t = montag(`${j}-01-04`); kalenderwoche(t).jahr === Number(j); t = plusTage(t, 7)) {
       const w = r.woche(t);
       if (w.ist || w.soll || w.trinkgeld) wochen += zeile("woche", t, `KW ${kalenderwoche(t).kw}`, `${kurz(w.von)} bis ${kurz(w.bis)}`, w);
     }
-    return `<table>${kopf("Monat")}<tbody>${monate}</tbody><tfoot><tr><td>${j}</td><td>${dauer(p.ist)}</td><td>${dauer(p.soll)}</td><td>${saldo(p.saldo)}</td><td class="breit-nur">${tageText(p.urlaub)}</td><td class="breit-nur">${geld(p.trinkgeld)}</td></tr></tfoot></table>
+    return `<table>${kopf("Monat")}<tbody>${monate}</tbody><tfoot><tr><td>${j}</td><td>${dauer(p.ist)}</td><td>${dauer(p.soll)}</td><td>${saldo(p.saldo)}</td><td class="breit-nur">${tageText(p.urlaub)}</td>${tg(geld(p.trinkgeld))}</tr></tfoot></table>
       ${wochen ? `<div class="abschnitt"><h2>Wochen</h2></div><table>${kopf("Woche")}<tbody>${wochen}</tbody></table>` : ""}`;
   }
 
@@ -300,7 +303,7 @@ export class StempeluhrPanel extends HTMLElement {
       <div class="gitter breit">
         <section class="karte"><div class="abschnitt" style="margin:0 0 6px"><h2>Arbeitszeiten</h2><button class="knopf re" data-act="dienst-neu">${icon("plus")}Nachtragen</button></div>
           <div class="wahl"><button class="knopf rund" data-act="bmonat" data-arg="-1" aria-label="Monat zurück">${icon("links")}</button><b>${monatName(b)}</b><button class="knopf rund" data-act="bmonat" data-arg="1" aria-label="Monat weiter">${icon("rechts")}</button></div>
-          <div class="liste" style="margin-top:8px">${dienste.map((d) => `<button class="zeile" data-act="dienst" data-arg="${d.id}"><span class="mitte">${wtKurz(d.start).replace(".", "")} ${kurz(d.start)}, ${spanne(d)}${d.trinkgeld || d.notiz ? `<small>${[d.trinkgeld && `Trinkgeld ${geld(d.trinkgeld)}`, esc(d.notiz)].filter(Boolean).join(", ")}</small>` : ""}</span><span class="re">Ändern</span></button>`).join("") || '<p class="leer">In diesem Monat gibt es noch keine Zeiten.</p>'}</div></section>
+          <div class="liste" style="margin-top:8px">${dienste.map((d) => `<button class="zeile" data-act="dienst" data-arg="${d.id}"><span class="mitte">${wtKurz(d.start).replace(".", "")} ${kurz(d.start)}, ${spanne(d)}${(this.tg && d.trinkgeld) || d.notiz ? `<small>${[this.tg && d.trinkgeld && `Trinkgeld ${geld(d.trinkgeld)}`, esc(d.notiz)].filter(Boolean).join(", ")}</small>` : ""}</span><span class="re">Ändern</span></button>`).join("") || '<p class="leer">In diesem Monat gibt es noch keine Zeiten.</p>'}</div></section>
         <div style="display:grid;gap:12px;min-width:0">
           <section class="karte"><div class="abschnitt" style="margin:0 0 6px"><h2>Stunden und Pausen</h2><button class="knopf re" data-act="regel-neu">${icon("plus")}Neue Regelung</button></div>
             <div class="liste">${p.regelungen.map((x, i) => `<button class="zeile" data-act="regel" data-arg="${i}"><span class="mitte">${dauer(x.minuten)} Std. pro ${x.basis === "woche" ? "Woche" : "Monat"}<small>Ab ${voll(x.ab)}, ${x.je_woche ? `${tageText(x.je_woche)} pro Woche, wechselnd` : x.tage.map((t) => WT[t]).join(" ")}<br>Pausen: ${pausen(x)}, ${x.pausen_modus === "tag" ? "ganzer Tag zusammen" : "je Dienst"}<br>Urlaubstag: ${dauer(urlaubMinuten(x))} Std.</small></span><span class="re">Ändern</span></button>`).reverse().join("")}</div></section>
@@ -308,7 +311,7 @@ export class StempeluhrPanel extends HTMLElement {
             <button class="zeile" data-act="anspruch"><span class="mitte">${tageText(p.urlaub.tage)} pro Jahr<small>Gilt für alle Jahre ohne eigenen Eintrag</small></span><span class="re">Ändern</span></button>
             ${[...new Set([String(jahr), String(jahr + 1), ...Object.keys(p.urlaub.jahre)])].sort().reverse().map((k) => { const e = p.urlaub.jahre[k]; return `<button class="zeile" data-act="anspruch" data-arg="${k}"><span class="mitte">${k}<small>${tageText(e?.tage ?? p.urlaub.tage)}${e?.uebertrag ? `, dazu ${tageText(e.uebertrag)} aus dem Vorjahr` : ""}</small></span><span class="re">Ändern</span></button>`; }).join("")}</div></section>
           <section class="karte"><div class="abschnitt" style="margin:0 0 6px"><h2>Personen und Jobs</h2><button class="knopf re" data-act="job-neu">${icon("plus")}Neuer Job</button></div>
-            <div class="liste">${personen(this.jobs).flatMap((g) => g.jobs).map((x) => `<button class="zeile" data-act="job-edit" data-arg="${x.id}"><span class="mitte">${esc(x.name)}<small>${[esc(x.person), x.geteilt ? "für alle Benutzer sichtbar" : "nur für dich sichtbar", x.start_saldo && `Startsaldo ${saldoText(x.start_saldo)}`, x.ende && `endet am ${voll(x.ende)}`].filter(Boolean).join(", ")}</small></span><span class="re">Ändern</span></button>`).join("")}</div></section>
+            <div class="liste">${personen(this.jobs).flatMap((g) => g.jobs).map((x) => `<button class="zeile" data-act="job-edit" data-arg="${x.id}"><span class="mitte">${esc(x.name)}<small>${[esc(x.person), x.geteilt ? "für alle Benutzer sichtbar" : "nur für dich sichtbar", !mitTrinkgeld(x) && "ohne Trinkgeld", x.start_saldo && `Startsaldo ${saldoText(x.start_saldo)}`, x.ende && `endet am ${voll(x.ende)}`].filter(Boolean).join(", ")}</small></span><span class="re">Ändern</span></button>`).join("")}</div></section>
           <section class="karte"><h2>Export und Sicherung</h2>
             <p class="neben">Die Excel-Datei enthält eine Übersicht und jeden Monat auf einem eigenen Blatt, für ${esc(p.name)}${p.person ? ` (${esc(p.person)})` : ""}. Einzelne Monate exportierst du in der Übersicht.</p>
             <div class="fuss" style="justify-content:flex-start;margin-top:12px"><button class="knopf" data-act="excel" data-arg="alles">${icon("laden")}Alles als Excel</button></div>
@@ -368,13 +371,14 @@ export class StempeluhrPanel extends HTMLElement {
     el.disabled = true;
     try {
       const { id } = await this.aktion(raus ? "ausstempeln" : "einstempeln", { profil: p.id });
-      if (raus) this.dialogTrinkgeld(id);
+      if (raus) { if (mitTrinkgeld(p)) this.dialogTrinkgeld(id); else this.dialogNotiz(id); }
     } catch (f) {
       this.dialog({ titel: "Das hat nicht geklappt", html: `<p>${esc(f.message || "Keine Verbindung zu Home Assistant.")}</p>`, zu: "Schließen" });
     } finally { this.zeichnen(); }
   }
 
   dialogExcel(alles) {
+    if (!this.tg) { this.excel(alles, false); return; } // nichts auszuwählen
     this.excelAlles = alles;
     this.dialog({
       titel: "Excel-Datei speichern",
@@ -389,7 +393,7 @@ export class StempeluhrPanel extends HTMLElement {
       : this.sicht === "woche" ? [montag(b), plusTage(montag(b), 6), `${kw.jahr} KW ${kw.kw}`]
         : this.sicht === "monat" ? [monatsErster(b), monatsLetzter(b), monatName(b)] : [`${b.slice(0, 4)}-01-01`, `${b.slice(0, 4)}-12-31`, b.slice(0, 4)];
     const wer = personen(this.daten.profile).length > 1 && this.profil.person ? `${this.profil.person} ` : "";
-    speichern(excel(r, von, bis, titel, { trinkgeld, woche: !alles && this.sicht === "woche" }), `Stempeluhr ${wer}${this.profil.name} ${titel}${trinkgeld ? "" : " ohne Trinkgeld"}.xlsx`);
+    speichern(excel(r, von, bis, titel, { trinkgeld, woche: !alles && this.sicht === "woche" }), `Stempeluhr ${wer}${this.profil.name} ${titel}${trinkgeld || !this.tg ? "" : " ohne Trinkgeld"}.xlsx`);
   }
 
   // ---------- Dialoge ----------
@@ -441,7 +445,7 @@ export class StempeluhrPanel extends HTMLElement {
     if (!d) { this.dlg.close(); return; }
     this.dialog({
       titel: "Möchtest du etwas notieren?",
-      html: `<p class="vorschau">${spanne(d)}${d.trinkgeld ? `, Trinkgeld ${geld(d.trinkgeld)}` : ""}</p>
+      html: `<p class="vorschau">${spanne(d)}${this.tg && d.trinkgeld ? `, Trinkgeld ${geld(d.trinkgeld)}` : ""}</p>
         <label>Notiz zum Dienst<input name="notiz" maxlength="300" autocomplete="off" value="${esc(d.notiz)}" autofocus></label>`,
       ok: "Speichern", zu: "Keine Notiz",
       speichern: (f) => this.aktion("dienst_speichern", { ...d, notiz: f.notiz.value }),
@@ -481,8 +485,8 @@ export class StempeluhrPanel extends HTMLElement {
       titel: d ? "Dienst ändern" : "Dienst nachtragen",
       html: `<div class="zwei"><label>Beginn am<input type="date" name="von" value="${t}"></label><label>um<input type="time" name="vonz" value="${d ? uhrzeit(d.start) : ""}"></label></div>
         <div class="zwei"><label>Ende am<input type="date" name="bis" value="${bis}"></label><label>um<input type="time" name="bisz" value="${d?.ende != null ? uhrzeit(d.ende) : ""}"></label></div>
-        <div class="zwei"><label>Pause (leer = nach Regel)<input name="pause" autocomplete="off" placeholder="0:30" value="${eingabeDauer(d?.pause)}"></label>
-        <label>Trinkgeld in Euro<input name="tg" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${d?.trinkgeld ? (d.trinkgeld / 100).toFixed(2).replace(".", ",") : ""}"></label></div>
+        <div class="${this.tg ? "zwei" : ""}"><label>Pause (leer = nach Regel)<input name="pause" autocomplete="off" placeholder="0:30" value="${eingabeDauer(d?.pause)}"></label>
+        ${this.tg ? `<label>Trinkgeld in Euro<input name="tg" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${d?.trinkgeld ? (d.trinkgeld / 100).toFixed(2).replace(".", ",") : ""}"></label>` : ""}</div>
         <label>Notiz<input name="notiz" maxlength="300" value="${esc(d?.notiz)}"></label><p class="vorschau"></p>`,
       ok: "Speichern",
       eingabe: (f, ziel) => {
@@ -503,7 +507,7 @@ export class StempeluhrPanel extends HTMLElement {
         return this.aktion("dienst_speichern", {
           ...(d ? { id: d.id } : { profil }), ...z,
           pause: this.pruef(leseDauer(f.pause.value), "Pause bitte als 0:30 oder 0,5 eingeben."),
-          trinkgeld: this.pruef(leseGeld(f.tg.value), "Trinkgeld bitte als Betrag eingeben, zum Beispiel 12,50."), notiz: f.notiz.value,
+          trinkgeld: f.tg ? this.pruef(leseGeld(f.tg.value), "Trinkgeld bitte als Betrag eingeben, zum Beispiel 12,50.") : d?.trinkgeld ?? 0, notiz: f.notiz.value,
         });
       },
       loeschen: d && { frage: "Wirklich löschen?", tun: () => this.aktion("dienst_loeschen", { id: d.id }) },
@@ -659,6 +663,8 @@ export class StempeluhrPanel extends HTMLElement {
             <label>Urlaubstage pro Jahr<input name="utage" inputmode="decimal" autocomplete="off" placeholder="28"></label><p class="vorschau"></p>
             <div class="zwei"><label>Stunden zählen ab<input type="date" name="ab" value="${iso(new Date())}"></label>${saldoFeld}</div>`}
         <p class="hilfe">Startsaldo: Über- oder Minusstunden, die du schon mitbringst, zum Beispiel 12:30 oder -4.</p>
+        <label class="haken"><input type="checkbox" name="trinkgeld"${!p || mitTrinkgeld(p) ? " checked" : ""}>Trinkgeld erfassen</label>
+        <p class="hilfe">Ohne Haken wird in diesem Job nirgends nach Trinkgeld gefragt und keins angezeigt.${p ? " Schon eingetragene Beträge bleiben gespeichert." : ""}</p>
         ${eigen ? `<label class="haken"><input type="checkbox" name="geteilt"${p?.geteilt ? " checked" : ""}>Für alle Benutzer in Home Assistant sichtbar und änderbar</label>` : ""}`,
       ok: p ? "Speichern" : "Job anlegen",
       eingabe: p ? null : (f) => {
@@ -666,7 +672,7 @@ export class StempeluhrPanel extends HTMLElement {
         this.dlg.querySelector(".vorschau").textContent = std == null ? "Trag deine Stunden ein, dann siehst du, was ein Urlaubstag zählt." : `Ein Urlaubstag zählt ${dauer(std)} Std.${Number.isNaN(n) ? "" : ` ${tageText(n)} sind ${dauer(n * std)} Std.`}`;
       },
       speichern: async (f) => {
-        const basis = { name: f.name.value, person: f.person.value, start_saldo: this.pruef(leseDauer(f.saldo.value), "Startsaldo bitte als 12:30 oder -4 eingeben.") ?? 0, geteilt: eigen ? f.geteilt.checked : p.geteilt };
+        const basis = { name: f.name.value, person: f.person.value, start_saldo: this.pruef(leseDauer(f.saldo.value), "Startsaldo bitte als 12:30 oder -4 eingeben.") ?? 0, trinkgeld: f.trinkgeld.checked, geteilt: eigen ? f.geteilt.checked : p.geteilt };
         if (p) { const { eigen: _, ...alt } = structuredClone(p); await this.aktion("profil_speichern", { ...alt, ...basis, ende: f.ende.value || null }); return; }
         const { id } = await this.aktion("profil_speichern", {
           ...basis, ende: null,

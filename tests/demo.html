@@ -26,6 +26,7 @@ if (!location.search.includes("leer")) { // erfundene Beispieldaten
 }
 // Für die Bilder der Anleitung: ?dienst (eingestempelt), ?tab=uebersicht&sicht=jahr, ?dialog=wechselnd|urlaub
 const q = new URLSearchParams(location.search);
+if (q.has("ohnetg")) b.aktion("profil_speichern", { ...b.sicht().profile[0], trinkgeld: false }); // Trinkgeld abgeschaltet
 if (q.has("dienst")) b.aktion("einstempeln", { profil: b.sicht().profile[0].id }, "ich", Date.now() / 1000 - 4.7 * 3600);
 if (q.has("karten")) { // alle Karten wie auf einem Dashboard, ?karten=uebersicht zeigt nur eine
   customElements.define("ha-card", class extends HTMLElement {}); customElements.define("ha-icon", class extends HTMLElement {});

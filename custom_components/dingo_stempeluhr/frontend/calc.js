@@ -59,6 +59,9 @@ export function vergessen(r) {
 /** Arbeitstage pro Woche: feste Wochentage oder, bei wechselnden freien Tagen, nur ihre Anzahl. */
 export const tageJeWoche = (r) => r.je_woche || r.tage.length;
 
+/** Wird in diesem Job Trinkgeld erfasst? Jobs von vor Version 1.3 haben die Angabe noch nicht. */
+export const mitTrinkgeld = (profil) => profil.trinkgeld !== false;
+
 /** Stunden je Urlaubstag, wenn nichts Eigenes eingetragen ist. */
 export const urlaubMinuten = (r) =>
   r.urlaub_minuten ?? (r.basis === "woche" ? r.minuten : (r.minuten * 3) / 13) / tageJeWoche(r);
@@ -181,6 +184,8 @@ export class Rechner {
     }
     const laeuft = dienste.some((d) => d.ende == null);
     const arbeit = brutto - pause;
+    // Abgeschaltet zählt es nirgends. Eingetragene Beträge bleiben gespeichert.
+    if (!mitTrinkgeld(this.profil)) for (const d of dienste) d.trinkgeld = 0;
     const erg = {
       tag, dienste, brutto, pause, arbeit, gutschrift, urlaub, soll, laeuft,
       abwesenheit: abw, art: abw?.art ?? null,

@@ -370,6 +370,8 @@ class Buch:
             "name": _text(daten.get("name"), "Name des Jobs", 40, True),
             "person": _text(daten.get("person"), "Person", 40),
             "geteilt": bool(daten.get("geteilt")),
+            # Fehlt die Angabe (ältere Sicherung oder Seite), bleibt es wie bisher.
+            "trinkgeld": bool(daten.get("trinkgeld", (alt or {}).get("trinkgeld", True))),
             "start_saldo": _ganz(daten.get("start_saldo", 0), "Startsaldo", -600_000, 600_000),
             "ende": ende,
             "regelungen": [regelungen[ab] for ab in sorted(regelungen)],

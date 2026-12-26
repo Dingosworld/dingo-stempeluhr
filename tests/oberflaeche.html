@@ -41,6 +41,27 @@ try {
   pruef("Urlaub eintragen auf der Karte", b.sicht().abwesenheiten.length === 1 && !ur.dlg.open && b.sicht().abwesenheiten[0].profil === j1);
   act(ba, "dienst-neu").click(); pruef("Nachtragen", titel(ba) === "Dienst nachtragen", titel(ba)); ba.dlg.close();
   for (const [a, soll] of [["zurueck", "Sicherung wiederherstellen"], ["regel-neu", "Neue Regelung"], ["anspruch", "Urlaubstage pro Jahr"], ["job-neu", "Neuer Job"]]) { act(ba, a).click(); pruef(`Backend: ${soll}`, titel(ba) === soll, titel(ba)); ba.dlg.close(); }
+  // Trinkgeld im Job abschalten: der Dienst von gestern hat 5,00 €
+  const p1 = await neu("dingo-stempeluhr-panel"), sicht = (t, s = "monat") => { p1.tab = t; p1.sicht = s; p1.zeichnen(); return p1.shadowRoot.querySelector(".huelle").innerText; };
+  const alles = () => [sicht("uhr"), sicht("uebersicht", "woche"), sicht("uebersicht"), sicht("uebersicht", "jahr"), sicht("backend"), st.shadowRoot.textContent.replace(/<style>.*<\/style>/s, "")].map((t) => /trinkgeld/i.test(t.replace("ohne Trinkgeld", "")));
+  const vorher = alles(); pruef("Mit Trinkgeld: überall zu sehen", vorher.slice(0, 5).every(Boolean), vorher);
+  const schalten = async (an) => { sicht("backend"); act(p1, "job-edit", j1).click(); const h = p1.dlg.querySelector("[name=trinkgeld]"), war = h.checked; h.checked = an; p1.dlg.querySelector("form").requestSubmit(); await warte(150); return war; };
+  pruef("Schalter ist anfangs an", await schalten(false) === true && b.sicht().profile.find((x) => x.id === j1).trinkgeld === false);
+  const jetzt = alles(); pruef("Abgeschaltet: Trinkgeld ist überall weg", !jetzt.some(Boolean), jetzt);
+  const d1 = b.sicht().dienste.find((d) => d.profil === j1 && d.trinkgeld); sicht("backend");
+  act(p1, "dienst", d1.id).click(); pruef("Kein Trinkgeldfeld beim Ändern", !p1.dlg.querySelector("[name=tg]"));
+  p1.dlg.querySelector("[name=notiz]").value = "x"; p1.dlg.querySelector("form").requestSubmit(); await warte(150);
+  const d2 = b.sicht().dienste.find((d) => d.id === d1.id); pruef("Betrag bleibt beim Ändern gespeichert", d2.trinkgeld === 500 && d2.notiz === "x");
+  let geladen = null; const klick = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { geladen = this.download; };
+  sicht("uebersicht"); act(p1, "excel").click(); await warte(150); HTMLAnchorElement.prototype.click = klick;
+  pruef("Excel ohne Nachfrage", !p1.dlg.open && geladen?.endsWith(".xlsx") && !/trinkgeld/i.test(geladen), geladen);
+  b.aktion("einstempeln", { profil: j1 }, "ich", Date.now() / 1000 - 3600); await warte(150);
+  st.shadowRoot.querySelector("[data-a=stempeln]").click(); await warte(200);
+  pruef("Karte fragt gleich nach der Notiz", !st.shadowRoot.getElementById("tg") && !!st.shadowRoot.getElementById("notiz"));
+  st.shadowRoot.querySelector("[data-a=notiz-nein]").click(); b.aktion("einstempeln", { profil: j1 }); await warte(150);
+  sicht("uhr"); act(p1, "stempeln").click(); await warte(200); pruef("Seite fragt gleich nach der Notiz", titel(p1) === "Möchtest du etwas notieren?", titel(p1)); p1.dlg.close();
+  pruef("Schalter merkt sich aus", await schalten(true) === false); const wieder = alles();
+  pruef("Wieder an: Beträge sind wieder da", wieder.slice(0, 5).every(Boolean) && sicht("uebersicht").includes("5,00"), wieder); p1.remove();
   st.setConfig({ show_open: false }); pruef("Knopf Öffnen lässt sich ausblenden", !st.shadowRoot.querySelector("[data-a=seite]"));
   st.setConfig({}); const wo = location.href; st.shadowRoot.querySelector("[data-a=seite]").click();
   pruef("Öffnen führt zur Seite", location.pathname === "/stempeluhr");

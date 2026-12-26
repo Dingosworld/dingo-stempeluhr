@@ -102,6 +102,15 @@ const { id } = geht("profil_speichern", roh);
   nichtOk("8 Arbeitstage pro Woche", geht("profil_speichern", { ...roh, regelungen: [reg({ je_woche: 8 })] }, "wer"), "Arbeitstage pro Woche");
   geht("profil_loeschen", { id: w.id }, "wer");
 }
+{ // Trinkgeld je Job abschalten
+  const jetzt = () => b.sicht().profile[0], an = jetzt().trinkgeld;
+  geht("profil_speichern", { ...roh, id, trinkgeld: false }); const aus = jetzt().trinkgeld;
+  geht("profil_speichern", { ...roh, id }); const alteSeite = jetzt().trinkgeld;
+  geht("profil_speichern", { ...roh, id, trinkgeld: true });
+  ist("Trinkgeld: anfangs an, abschaltbar, bleibt ohne Angabe aus, wieder an", [an, aus, alteSeite, jetzt().trinkgeld], [true, false, false, true]);
+  const d = { dienste: teil, abwesenheiten: [] }, ohne = new C.Rechner(d, { ...R(teil).profil, trinkgeld: false }, N);
+  ist("Abgeschaltet zählt kein Trinkgeld, die Stunden bleiben", [ohne.monat(T).trinkgeld, ohne.tag(T).dienste.map((x) => x.trinkgeld), ohne.tag(T).arbeit, teil[0].trinkgeld], [0, [0, 0], R(teil).tag(T).arbeit, 500]);
+}
 geht("einstempeln", { profil: id }, "ich", z(T, "08:00") + 50);
 nichtOk("Doppelt einstempeln", geht("einstempeln", { profil: id }), "schon eingestempelt");
 nichtOk("Fremder Benutzer kommt nicht ran", geht("ausstempeln", { profil: id }, "anderer"), "gibt es nicht");

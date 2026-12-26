@@ -1,6 +1,6 @@
 // Dashboard-Karte im Stil von Dingo Home Guard: custom:dingo-stempeluhr-card
 import "./karten.js"; // Übersicht, Urlaub und Backend als eigene Karten
-import { Rechner, arbeiteNoch, datum, dauer, geld, iso, leseGeld, personen, personKey, plusTage, saldoText, tagVon, vergessen, zahl } from "./calc.js";
+import { Rechner, mitTrinkgeld, arbeiteNoch, datum, dauer, geld, iso, leseGeld, personen, personKey, plusTage, saldoText, tagVon, vergessen, zahl } from "./calc.js";
 
 const DOMAIN = "dingo_stempeluhr";
 const MERKER = `${DOMAIN}_job`; // derselbe gewählte Job wie auf der Seite Stempeluhr
@@ -170,13 +170,21 @@ class DingoStempeluhrCard extends HTMLElement {
     this._fehler = "";
     try {
       const { id } = await this._aktion(raus ? "ausstempeln" : "einstempeln", { profil: job.id });
-      this._trinkgeld = raus ? { id, wert: "" } : null; this._notiz = null;
+      this._fragen(raus ? id : null);
     } catch (f) { this._fehler = f.message || "Keine Verbindung zu Home Assistant."; }
     this._zeichnen();
-    if (this._trinkgeld) this.shadowRoot.getElementById("tg")?.focus({ preventScroll: true });
+    this._frageFokus();
     // Ein versehentlicher Doppeltipp soll nicht gleich wieder umstempeln.
     setTimeout(() => { this._sperre = false; }, 1200);
   }
+
+  /** Nach dem Ausstempeln erst Trinkgeld, dann Notiz. Ohne Trinkgeld im Job gleich die Notiz. */
+  _fragen(id) {
+    const tg = mitTrinkgeld(this._gezeigt);
+    this._trinkgeld = id && tg ? { id, wert: "" } : null;
+    this._notiz = id && !tg ? { id, wert: "" } : null;
+  }
+  _frageFokus() { if (this._trinkgeld || this._notiz) this.shadowRoot.getElementById(this._trinkgeld ? "tg" : "notiz")?.focus({ preventScroll: true }); }
 
   /** Vergessenes Ausstempeln mit der eingetippten Uhrzeit nachholen. */
   async _endeSpeichern() {
@@ -190,11 +198,11 @@ class DingoStempeluhrCard extends HTMLElement {
       if (ende <= d.start) ende = um(plusTage(tagVon(d.start), 1)); // nach Mitternacht
       try {
         const { id } = await this._aktion("dienst_speichern", { ...d, ende });
-        this._ende = null; this._fehler = ""; this._trinkgeld = { id, wert: "" }; this._notiz = null;
+        this._ende = null; this._fehler = ""; this._fragen(id);
       } catch (f) { this._fehler = f.message || "Keine Verbindung zu Home Assistant."; }
     }
     this._zeichnen();
-    if (this._trinkgeld) this.shadowRoot.getElementById("tg")?.focus({ preventScroll: true });
+    this._frageFokus();
   }
 
   async _trinkgeldSpeichern() {
