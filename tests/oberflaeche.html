@@ -1,0 +1,56 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><title>Stempeluhr Oberfläche</title><body><pre id="o">läuft…</pre><div id="b"></div>
+<script type="module">
+// Klickt Seite und Karten wirklich an. Alle Daten sind erfunden.
+import { backend } from "./backend.js";
+import { iso, plusTage, datum } from "../custom_components/dingo_stempeluhr/frontend/calc.js";
+const aus = [], pruef = (name, ok, mehr = "") => aus.push(`${ok ? "OK" : "FAIL"} ${name}${ok ? "" : ` ${mehr}`}`);
+const warte = (ms = 60) => new Promise((r) => setTimeout(r, ms)), buehne = document.getElementById("b");
+try {
+  customElements.define("ha-card", class extends HTMLElement {}); customElements.define("ha-icon", class extends HTMLElement {});
+  localStorage.clear();
+  await import("../custom_components/dingo_stempeluhr/frontend/card.js");
+  const b = await backend(), heute = iso(new Date());
+  const neu = async (typ, config = {}) => { const k = document.createElement(typ); k.setConfig?.(config); k.hass = b.hass; buehne.append(k); await warte(); return k; };
+  const T = (n) => `dingo-stempeluhr-${n}-card`, alle = (k, s) => [...k.shadowRoot.querySelectorAll(s)], act = (k, a, arg) => k.shadowRoot.querySelector(`[data-act="${a}"]${arg ? `[data-arg="${arg}"]` : ""}`);
+  const titel = (k) => (k.dlg.open ? k.dlg.querySelector("h2").textContent : "zu");
+
+  pruef("Vier Karten in der Kartenauswahl", window.customCards.length === 4, window.customCards.map((c) => c.type));
+  const leer = await neu(T("backend"));
+  act(leer, "job-neu").click(); pruef("Ohne Job: anlegen geht direkt auf der Karte", titel(leer) === "Neuer Job", titel(leer)); leer.dlg.close(); leer.remove();
+
+  const job = (name, person) => b.aktion("profil_speichern", { name, person, geteilt: false, start_saldo: 0, regelungen: [{ ab: plusTage(heute, -30), basis: "woche", minuten: 2400, tage: [0, 1, 2, 3, 4], urlaub_minuten: null, pausen_modus: "dienst", pausen: [] }], urlaub: { tage: 28, jahre: {} } }).id;
+  const j1 = job("Restaurant", "Alex"), j2 = job("Lager", "Alex"), j3 = job("Café", "Sam");
+  const z = (t, h) => { const d = datum(t); d.setHours(h, 0); return d / 1000; };
+  b.aktion("dienst_speichern", { profil: j1, start: z(plusTage(heute, -1), 8), ende: z(plusTage(heute, -1), 16), trinkgeld: 500 });
+
+  const st = await neu("dingo-stempeluhr-card"), ue = await neu(T("uebersicht")), ur = await neu(T("urlaub")), ba = await neu(T("backend")), sam = await neu(T("urlaub"), { person: "sam" }), fest = await neu(T("uebersicht"), { job: "Lager" }), falsch = await neu(T("uebersicht"), { job: "Zirkus" });
+  pruef("Karten ohne Reiter", [ue, ur, ba].every((k) => !alle(k, ".haupt[aria-label]").length));
+  pruef("Übersicht zeigt Diagramm und Tage", alle(ue, ".saeule").length >= 28 && alle(ue, "tbody tr").length >= 28);
+  act(ue, "wahl").click(); act(ue, "job", j2).click(); await warte();
+  pruef("Jobwechsel wandert auf alle Karten", [ue.profil.id, ur.profil.id, ba.profil.id, st._job.id].every((x) => x === j2));
+  pruef("Feste Person bleibt", sam.profil.id === j3 && sam.jobs.length === 1);
+  st.shadowRoot.querySelector("[data-a=wahl]").click(); st.shadowRoot.querySelector(`[data-a=job][data-id="${j1}"]`).click(); await warte();
+  pruef("Jobwechsel auf der Stempelkarte wandert mit", [ue.profil.id, ur.profil.id, ba.profil.id].every((x) => x === j1));
+  pruef("Fester Job bleibt", fest.profil.id === j2);
+  pruef("Unbekannter Job wird erklärt", falsch.shadowRoot.textContent.includes("Den Job „Zirkus“ gibt es hier nicht"));
+
+  act(ue, "sicht", "jahr").click(); act(ue, "monat").click(); pruef("Jahr, dann Monat antippen", ue.sicht === "monat" && ue.tab === "uebersicht" && ue.bezug.slice(5, 7) === "01", ue.bezug);
+  act(ue, "excel").click(); pruef("Excel-Frage", titel(ue) === "Excel-Datei speichern"); ue.dlg.close();
+  act(ur, "abw-neu").click(); const f = ur.dlg.querySelector("form").elements;
+  f.von.value = plusTage(heute, 7); f.bis.value = plusTage(heute, 13); ur.dlg.querySelector("form").requestSubmit(); await warte();
+  pruef("Urlaub eintragen auf der Karte", b.sicht().abwesenheiten.length === 1 && !ur.dlg.open && b.sicht().abwesenheiten[0].profil === j1);
+  act(ba, "dienst-neu").click(); pruef("Nachtragen", titel(ba) === "Dienst nachtragen", titel(ba)); ba.dlg.close();
+  for (const [a, soll] of [["zurueck", "Sicherung wiederherstellen"], ["regel-neu", "Neue Regelung"], ["anspruch", "Urlaubstage pro Jahr"], ["job-neu", "Neuer Job"]]) { act(ba, a).click(); pruef(`Backend: ${soll}`, titel(ba) === soll, titel(ba)); ba.dlg.close(); }
+  st.setConfig({ show_open: false }); pruef("Knopf Öffnen lässt sich ausblenden", !st.shadowRoot.querySelector("[data-a=seite]"));
+  st.setConfig({}); const wo = location.href; st.shadowRoot.querySelector("[data-a=seite]").click();
+  pruef("Öffnen führt zur Seite", location.pathname === "/stempeluhr");
+  const seite = await neu("dingo-stempeluhr-panel"), zurueck = act(seite, "dashboard");
+  pruef("Seite von der Karte: Zurück-Knopf", !!zurueck);
+  seite.shadowRoot.querySelector('[data-arg="backend"]').click(); act(seite, "zurueck").click();
+  pruef("Wiederherstellen auf der Seite", titel(seite) === "Sicherung wiederherstellen", titel(seite)); seite.dlg.close();
+  act(seite, "dashboard").click(); await warte(300); pruef("Zurück führt aufs Dashboard", location.href === wo, location.href); seite.remove();
+  const direkt = await neu("dingo-stempeluhr-panel"); pruef("Direkt geöffnet: kein Zurück-Knopf", !act(direkt, "dashboard")); direkt.remove();
+  buehne.replaceChildren(); await warte(); b.aktion("einstempeln", { profil: j1 }); pruef("Entfernte Karten hören nicht mehr zu", !ue.abo && !st._abo);
+} catch (e) { aus.push(`FAIL Abbruch ${e.stack}`); }
+document.getElementById("o").textContent = `${aus.join("\n")}\nENDE`;
+</script></body></html>

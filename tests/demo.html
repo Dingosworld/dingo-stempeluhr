@@ -27,6 +27,16 @@ if (!location.search.includes("leer")) { // erfundene Beispieldaten
 // Für die Bilder der Anleitung: ?dienst (eingestempelt), ?tab=uebersicht&sicht=jahr, ?dialog=wechselnd|urlaub
 const q = new URLSearchParams(location.search);
 if (q.has("dienst")) b.aktion("einstempeln", { profil: b.sicht().profile[0].id }, "ich", Date.now() / 1000 - 4.7 * 3600);
+if (q.has("karten")) { // alle Karten wie auf einem Dashboard, ?karten=uebersicht zeigt nur eine
+  customElements.define("ha-card", class extends HTMLElement {}); customElements.define("ha-icon", class extends HTMLElement {});
+  await import("../custom_components/dingo_stempeluhr/frontend/card.js");
+  document.body.insertAdjacentHTML("beforeend", '<main style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px;padding:16px;align-items:start"></main>');
+  for (const n of q.get("karten") ? q.get("karten").split(",") : ["", "uebersicht", "urlaub", "backend"]) {
+    const k = document.createElement(`dingo-stempeluhr-${n ? `${n}-` : ""}card`);
+    k.setConfig({ ...(q.has("person") && { person: q.get("person") }), ...(q.has("job") && { job: q.get("job") }) }); k.hass = b.hass; document.querySelector("main").append(k);
+  }
+  await new Promise(() => {});
+}
 const p = document.createElement("dingo-stempeluhr-panel"); p.hass = b.hass; p.narrow = innerWidth < 870; document.body.append(p);
 if (q.has("tab") || q.has("dialog")) {
   while (!p.r) await new Promise((r) => setTimeout(r, 50));

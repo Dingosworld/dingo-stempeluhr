@@ -3,7 +3,7 @@ export const CSS = `
   --grund:#0c0d0f; --karte:#17181b; --karte2:#202227; --rand:rgba(255,255,255,.07);
   --text:#f1f1ef; --text2:#a3a5ab; --linie:#2d3036;
   --gold:#f0b94d; --plus:#7fd1ae; --minus:#f0906f; --arbeit:#338ced; --gut:#d28e05; --ein:#7fd1ae; --aus:#7fb8e6;
-  display:block; min-height:100vh; min-height:100dvh; background:var(--grund); color:var(--text);
+  display:block; container-type:inline-size; min-height:100vh; min-height:100dvh; background:var(--grund); color:var(--text);
   font:400 15px/1.45 Roboto,"Segoe UI",system-ui,sans-serif; color-scheme:dark;
   -webkit-tap-highlight-color:transparent;
 }
@@ -130,8 +130,9 @@ input[type=checkbox],input[type=radio] { width:20px; height:20px; accent-color:v
 .leer { color:var(--text2); padding:8px 0; }
 .start { max-width:560px; margin:8vh auto 0; text-align:center; } .start h1 { font-weight:300; font-size:36px; } .start p { color:var(--text2); margin:12px 0 24px; }
 
-@media (max-width:700px) {
+@container (max-width:700px) {
   .huelle { padding-left:12px; padding-right:12px; }
+  .knopf.zurueck { width:44px; padding:0; } .zurueck span { display:none; }
   .kopf .tabs { order:3; width:100%; } .tabs.haupt button { flex:1; padding:8px 6px; }
   .jobwahl { margin-left:0; flex:1; } .jobliste { left:0; right:0; }
   .hero { flex-direction:column; align-items:stretch; padding:22px; text-align:center; }

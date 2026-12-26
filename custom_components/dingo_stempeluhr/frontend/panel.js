@@ -6,7 +6,8 @@ import { CSS } from "./styles.js";
 import { allesVonBis, excel, sicherung, speichern } from "./export.js";
 
 const DOMAIN = "dingo_stempeluhr";
-const MERKER = `${DOMAIN}_job`;
+export const MERKER = `${DOMAIN}_job`;
+export const JOB_GEWECHSELT = `${DOMAIN}-job`; // Seite und Karten zeigen denselben Job
 const WT = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const ARTEN = { urlaub: "Urlaub", krank: "Krank", feiertag: "Feiertag" };
 const TABS = { uhr: "Stempeluhr", uebersicht: "Übersicht", urlaub: "Urlaub", backend: "Backend" };
@@ -32,7 +33,7 @@ const spanne = (d) => `${uhrzeit(d.start)} bis ${d.ende == null ? "jetzt" : uhrz
 const tageText = (n) => `${zahl(n)} ${n === 1 ? "Tag" : "Tage"}`;
 const zeitraum = (a) => (a.von === a.bis ? voll(a.von) : `${voll(a.von)} bis ${voll(a.bis)}`);
 
-class StempeluhrPanel extends HTMLElement {
+export class StempeluhrPanel extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" }).innerHTML = `<style>${CSS}</style><div class="huelle"></div><dialog></dialog>`;
@@ -59,17 +60,21 @@ class StempeluhrPanel extends HTMLElement {
 
   connectedCallback() {
     // Bei jedem Öffnen lesen: Die Karte gibt so ihren Job an die Seite weiter.
-    try { this.jobId = localStorage.getItem(MERKER) || this.jobId; } catch { /* ohne Speicher: erster Job */ }
+    try { this.jobId = localStorage.getItem(this.merker) || this.jobId; } catch { /* ohne Speicher: erster Job */ }
+    this.zurueck = !!history.state?.stempeluhrZurueck; // nur wenn man von der Karte kommt
     if (this._hass) this.abonnieren();
     this.takt = setInterval(() => { if (!this.dlg.open) this.zeichnen(true); }, 15000);
     this.wach = () => { if (!document.hidden && !this.dlg.open) this.zeichnen(true); };
     document.addEventListener("visibilitychange", this.wach);
+    this.andererJob = (e) => { if (e.detail.merker === this.merker && e.detail.id !== this.jobId) { this.jobId = e.detail.id; if (!this.dlg.open) this.zeichnen(); } };
+    window.addEventListener(JOB_GEWECHSELT, this.andererJob);
     this.zeichnen();
   }
 
   disconnectedCallback() {
     clearInterval(this.takt);
     document.removeEventListener("visibilitychange", this.wach);
+    window.removeEventListener(JOB_GEWECHSELT, this.andererJob);
     this.abo?.then((ab) => ab()).catch(() => {});
     this.abo = null;
   }
@@ -84,37 +89,56 @@ class StempeluhrPanel extends HTMLElement {
 
   aktion(aktion, daten) { return this._hass.callWS({ type: `${DOMAIN}/aktion`, aktion, daten }); }
 
-  get profil() { return this.daten.profile.find((p) => p.id === this.jobId) || this.daten.profile[0]; }
+  // Die Karten für einzelne Bereiche (karten.js) schränken Jobs ein und haben einen anderen Kopf.
+  get merker() { return MERKER; }
+  get jobs() { return this.daten.profile; }
+  get profil() { return this.jobs.find((p) => p.id === this.jobId) || this.jobs[0]; }
+  merken(id) {
+    this.jobId = id;
+    try { localStorage.setItem(this.merker, id); } catch { /* egal */ }
+    window.dispatchEvent(new CustomEvent(JOB_GEWECHSELT, { detail: { merker: this.merker, id } }));
+  }
   rechner(p = this.profil) { return new Rechner(this.daten, p); }
 
   // ---------- Seiten ----------
 
+  kopfAnfang() {
+    return (this._narrow ? `<button class="knopf rund" data-act="menue" aria-label="Seitenleiste öffnen">${icon("menue")}</button>` : "")
+      + (this.zurueck ? `<button class="knopf zurueck" data-act="dashboard" aria-label="Zurück zum Dashboard">${icon("links")}<span>Zurück</span></button>` : "");
+  }
+  kopfReiter() {
+    return `<nav class="tabs haupt" aria-label="Bereiche">${Object.entries(TABS).map(([k, n]) => `<button data-act="tab" data-arg="${k}"${k === this.tab ? ' aria-current="page"' : ""}>${n}</button>`).join("")}</nav>`;
+  }
+  ohneJobs() {
+    return `<div class="start"><h1>Leg deinen ersten Job an.</h1>
+        <p>Du brauchst nur einen Namen, deine Stunden und deine Urlaubstage. Alles lässt sich später ändern.</p>
+        <button class="knopf haupt" data-act="job-neu">${icon("plus")}Job anlegen</button></div>`;
+  }
+
   zeichnen(takt = false) {
     if (takt && !this.daten?.dienste.some((d) => d.ende == null) && this._tag === iso(new Date())) return;
     this._tag = iso(new Date());
-    const menue = this._narrow ? `<button class="knopf rund" data-act="menue" aria-label="Seitenleiste öffnen">${icon("menue")}</button>` : "";
+    const menue = this.kopfAnfang();
     if (!this.daten) {
       this.seite.innerHTML = `<div class="kopf">${menue}</div><p class="leer">${this.ladefehler ? `Stempeluhr konnte nicht geladen werden: ${esc(this.ladefehler)}` : "Wird geladen…"}</p>`;
       return;
     }
-    if (!this.daten.profile.length) {
-      this.seite.innerHTML = `<div class="kopf">${menue}</div><div class="start"><h1>Leg deinen ersten Job an.</h1>
-        <p>Du brauchst nur einen Namen, deine Stunden und deine Urlaubstage. Alles lässt sich später ändern.</p>
-        <button class="knopf haupt" data-act="job-neu">${icon("plus")}Job anlegen</button></div>`;
+    if (!this.jobs.length) {
+      this.seite.innerHTML = `<div class="kopf">${menue}</div>${this.ohneJobs()}`;
       return;
     }
     const fokus = this.shadowRoot.activeElement?.dataset;
     const merk = fokus?.act && `[data-act="${fokus.act}"]${fokus.arg ? `[data-arg="${fokus.arg}"]` : ""}`;
     this.r = this.rechner();
     const laeuft = (p) => this.daten.dienste.some((d) => d.profil === p.id && d.ende == null);
-    const punkt = (p) => `<i class="punkt ${laeuft(p) ? "ein" : ""}"></i>`, jobs = this.daten.profile, akt = this.profil;
+    const punkt = (p) => `<i class="punkt ${laeuft(p) ? "ein" : ""}"></i>`, jobs = this.jobs, akt = this.profil;
     const gruppen = personen(jobs), mehrere = gruppen.length > 1;
     const andere = jobs.filter((p) => p !== akt && personKey(p.person) === personKey(akt.person) && laeuft(p)).map((p) => p.name);
     const unter = [(mehrere || !andere.length) && esc(akt.person), andere.length && `Auch eingestempelt: ${esc(andere.join(", "))}`].filter(Boolean).join(" · ");
     const eintrag = (p) => `<button class="job" data-act="job" data-arg="${p.id}" aria-pressed="${p === akt}">${punkt(p)}<span>${esc(p.name)}<small>${laeuft(p) ? "eingestempelt" : "ausgestempelt"}</small></span>${p === akt ? icon("ok") : ""}</button>`;
     this.seite.innerHTML = `
       <div class="kopf">${menue}
-        <nav class="tabs haupt" aria-label="Bereiche">${Object.entries(TABS).map(([k, n]) => `<button data-act="tab" data-arg="${k}"${k === this.tab ? ' aria-current="page"' : ""}>${n}</button>`).join("")}</nav>
+        ${this.kopfReiter()}
         ${jobs.length > 1 ? `<div class="jobwahl"><button class="job" data-act="wahl" aria-expanded="${!!this.wahl}" aria-label="${mehrere ? "Person und Job" : "Job"} wählen, jetzt ${esc(akt.name)}${mehrere ? `, ${esc(akt.person)}` : ""}">${punkt(akt)}<span>${esc(akt.name)}${unter ? `<small>${unter}</small>` : ""}</span>${icon("unten")}</button>
           ${this.wahl ? `<div class="jobliste">${gruppen.map((g) => `<div role="group" aria-label="${mehrere ? esc(g.name) : "Jobs"}">${mehrere ? `<h3>${esc(g.name)}</h3>` : ""}${g.jobs.map(eintrag).join("")}</div>`).join("")}</div>` : ""}</div>` : ""}
       </div>${{ uhr: () => this.seiteUhr(), uebersicht: () => this.seiteUebersicht(), urlaub: () => this.seiteUrlaub(), backend: () => this.seiteBackend() }[this.tab]()}`;
@@ -284,7 +308,7 @@ class StempeluhrPanel extends HTMLElement {
             <button class="zeile" data-act="anspruch"><span class="mitte">${tageText(p.urlaub.tage)} pro Jahr<small>Gilt für alle Jahre ohne eigenen Eintrag</small></span><span class="re">Ändern</span></button>
             ${[...new Set([String(jahr), String(jahr + 1), ...Object.keys(p.urlaub.jahre)])].sort().reverse().map((k) => { const e = p.urlaub.jahre[k]; return `<button class="zeile" data-act="anspruch" data-arg="${k}"><span class="mitte">${k}<small>${tageText(e?.tage ?? p.urlaub.tage)}${e?.uebertrag ? `, dazu ${tageText(e.uebertrag)} aus dem Vorjahr` : ""}</small></span><span class="re">Ändern</span></button>`; }).join("")}</div></section>
           <section class="karte"><div class="abschnitt" style="margin:0 0 6px"><h2>Personen und Jobs</h2><button class="knopf re" data-act="job-neu">${icon("plus")}Neuer Job</button></div>
-            <div class="liste">${personen(this.daten.profile).flatMap((g) => g.jobs).map((x) => `<button class="zeile" data-act="job-edit" data-arg="${x.id}"><span class="mitte">${esc(x.name)}<small>${[esc(x.person), x.geteilt ? "für alle Benutzer sichtbar" : "nur für dich sichtbar", x.start_saldo && `Startsaldo ${saldoText(x.start_saldo)}`, x.ende && `endet am ${voll(x.ende)}`].filter(Boolean).join(", ")}</small></span><span class="re">Ändern</span></button>`).join("")}</div></section>
+            <div class="liste">${personen(this.jobs).flatMap((g) => g.jobs).map((x) => `<button class="zeile" data-act="job-edit" data-arg="${x.id}"><span class="mitte">${esc(x.name)}<small>${[esc(x.person), x.geteilt ? "für alle Benutzer sichtbar" : "nur für dich sichtbar", x.start_saldo && `Startsaldo ${saldoText(x.start_saldo)}`, x.ende && `endet am ${voll(x.ende)}`].filter(Boolean).join(", ")}</small></span><span class="re">Ändern</span></button>`).join("")}</div></section>
           <section class="karte"><h2>Export und Sicherung</h2>
             <p class="neben">Die Excel-Datei enthält eine Übersicht und jeden Monat auf einem eigenen Blatt, für ${esc(p.name)}${p.person ? ` (${esc(p.person)})` : ""}. Einzelne Monate exportierst du in der Übersicht.</p>
             <div class="fuss" style="justify-content:flex-start;margin-top:12px"><button class="knopf" data-act="excel" data-arg="alles">${icon("laden")}Alles als Excel</button></div>
@@ -303,8 +327,9 @@ class StempeluhrPanel extends HTMLElement {
     const seitenanfang = () => this.seite.scrollIntoView({ block: "start" });
     switch (act) {
       case "menue": this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true })); break;
+      case "dashboard": history.back(); break;
       case "tab": gehe({ tab: arg }); break;
-      case "job": try { localStorage.setItem(MERKER, arg); } catch { /* egal */ } gehe({ jobId: arg, wahl: false }); break;
+      case "job": this.merken(arg); gehe({ wahl: false }); break;
       case "wahl": gehe({ wahl: !this.wahl }); break;
       case "weiter": arbeiteNoch(arg); this.zeichnen(); break;
       case "sicht": gehe({ sicht: arg }); break;
@@ -626,7 +651,7 @@ class StempeluhrPanel extends HTMLElement {
     this.dialog({
       titel: p ? "Job ändern" : "Neuer Job",
       html: `<div class="zwei"><label>Name des Jobs<input name="name" maxlength="40" autocomplete="off" placeholder="Restaurant" value="${esc(p?.name)}"></label>
-        <label>Person<input name="person" list="personen" maxlength="40" autocomplete="off" value="${esc(p ? p.person : this.profil?.person || this._hass.user?.name)}"></label></div>
+        <label>Person<input name="person" list="personen" maxlength="40" autocomplete="off" value="${esc(p ? p.person : this.profil?.person || this.festePerson || this._hass.user?.name)}"></label></div>
         <datalist id="personen">${personen(this.daten.profile).map((g) => `<option value="${esc(g.name)}">`).join("")}</datalist>
         ${p ? "" : '<p class="hilfe">Für eine weitere Person trägst du hier einfach ihren Namen ein.</p>'}
         ${p ? `<div class="zwei">${saldoFeld}<label>Job endet am<input type="date" name="ende" value="${p.ende || ""}"></label></div>`
@@ -648,8 +673,7 @@ class StempeluhrPanel extends HTMLElement {
           regelungen: [{ ...this.leseStunden(f), ab: f.ab.value, pausen: PAUSEN, pausen_modus: "dienst" }],
           urlaub: { tage: this.pruef(leseZahl(f.utage.value), "Bitte Urlaubstage pro Jahr eingeben."), jahre: {} },
         });
-        this.jobId = id;
-        try { localStorage.setItem(MERKER, id); } catch { /* egal */ }
+        this.merken(id);
         this.zeichnen();
       },
       loeschen: p?.eigen && { frage: "Job mit allen Zeiten löschen?", tun: () => this.aktion("profil_loeschen", { id: p.id }) },

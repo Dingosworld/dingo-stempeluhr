@@ -1,8 +1,10 @@
 // Dashboard-Karte im Stil von Dingo Home Guard: custom:dingo-stempeluhr-card
+import "./karten.js"; // Übersicht, Urlaub und Backend als eigene Karten
 import { Rechner, arbeiteNoch, datum, dauer, geld, iso, leseGeld, personen, personKey, plusTage, saldoText, tagVon, vergessen, zahl } from "./calc.js";
 
 const DOMAIN = "dingo_stempeluhr";
 const MERKER = `${DOMAIN}_job`; // derselbe gewählte Job wie auf der Seite Stempeluhr
+const JOB_GEWECHSELT = `${DOMAIN}-job`;
 const LOGO = new URL("../icon.png", import.meta.url).pathname; // /dingo_stempeluhr/icon.png
 const SEITE = "/stempeluhr";
 // Die Farbe sagt nur eins: eingestempelt (Mint) oder ausgestempelt (Hellblau).
@@ -67,9 +69,10 @@ class DingoStempeluhrCard extends HTMLElement {
         { name: "job", selector: auswahl(namen(profile.map((p) => p.name))) },
         { name: "name", selector: { text: {} } },
         { name: "show_logo", default: true, selector: { boolean: {} } },
+        { name: "show_open", default: true, selector: { boolean: {} } },
       ],
-      computeLabel: (s) => ({ person: "Person", job: "Job", name: "Titel", show_logo: "Logo anzeigen" })[s.name],
-      computeHelper: (s) => ({ person: "Leer lassen, um die Person auf der Karte zu wählen.", job: "Leer lassen, um den Job auf der Karte zu wählen." })[s.name],
+      computeLabel: (s) => ({ person: "Person", job: "Job", name: "Titel", show_logo: "Logo anzeigen", show_open: "Knopf „Öffnen“ anzeigen" })[s.name],
+      computeHelper: (s) => ({ person: "Leer lassen, um die Person auf der Karte zu wählen.", job: "Leer lassen, um den Job auf der Karte zu wählen.", show_open: "Ausschalten, wenn Übersicht, Urlaub und Backend als eigene Karten auf dem Dashboard liegen." })[s.name],
     };
   }
 
@@ -89,6 +92,9 @@ class DingoStempeluhrCard extends HTMLElement {
     this._wach = () => { if (!document.hidden) this._zeichnen(); };
     document.addEventListener("visibilitychange", this._wach);
     document.addEventListener("click", this._daneben);
+    // Eine andere Karte hat den Job gewechselt.
+    this._andererJob = (e) => { if (e.detail.merker === this._merker) this._jobWechseln(e.detail.id); };
+    window.addEventListener(JOB_GEWECHSELT, this._andererJob);
     this._zeichnen();
   }
 
@@ -96,6 +102,7 @@ class DingoStempeluhrCard extends HTMLElement {
     clearInterval(this._takt);
     document.removeEventListener("visibilitychange", this._wach);
     document.removeEventListener("click", this._daneben);
+    window.removeEventListener(JOB_GEWECHSELT, this._andererJob);
     this._abo?.then((ab) => ab()).catch(() => {});
     this._abo = null;
   }
@@ -124,6 +131,11 @@ class DingoStempeluhrCard extends HTMLElement {
 
   _aktion(aktion, daten) { return this._hass.callWS({ type: `${DOMAIN}/aktion`, aktion, daten }); }
 
+  _jobWechseln(id) {
+    this._jobId = id; this._trinkgeld = null; this._notiz = null; this._fehler = ""; this._wahl = false; this._ende = null;
+    this._zeichnen();
+  }
+
   // ------------------------------------------------------------------ Klicks
   _klick(e) {
     const el = e.target.closest?.("[data-a]");
@@ -135,9 +147,9 @@ class DingoStempeluhrCard extends HTMLElement {
     else if (a === "ende") this._endeSpeichern();
     else if (a === "weiter") { arbeiteNoch(id); this._ende = null; this._fehler = ""; this._zeichnen(); }
     else if (a === "job") {
-      this._jobId = id; this._trinkgeld = null; this._notiz = null; this._fehler = ""; this._wahl = false; this._ende = null;
       try { localStorage.setItem(this._merker, id); } catch { /* egal */ }
-      this._zeichnen();
+      this._jobWechseln(id);
+      window.dispatchEvent(new CustomEvent(JOB_GEWECHSELT, { detail: { merker: this._merker, id } }));
     } else if (a === "liste") { this._offen = !this._offen; this._zeichnen(); }
     else if (a === "tg-ja") this._trinkgeldSpeichern();
     else if (a === "tg-nein") this._notizFragen();
@@ -145,7 +157,7 @@ class DingoStempeluhrCard extends HTMLElement {
     else if (a === "notiz-nein") { this._notiz = null; this._fehler = ""; this._zeichnen(); }
     else if (a === "seite") {
       try { if (id) localStorage.setItem(MERKER, id); } catch { /* Seite öffnet dann den ersten Job */ }
-      history.pushState(null, "", SEITE);
+      history.pushState({ stempeluhrZurueck: true }, "", SEITE); // die Seite zeigt damit ihren Zurück-Knopf
       window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
     }
   }
@@ -235,7 +247,7 @@ class DingoStempeluhrCard extends HTMLElement {
     this._tag = iso(new Date());
     const job = this._daten && this._job;
     this._gezeigt = job;
-    const seite = `<button class="pill-btn" data-a="seite" data-id="${job?.id || ""}"><ha-icon icon="mdi:open-in-new"></ha-icon>Öffnen</button>`;
+    const seite = this._config.show_open === false ? "" : `<button class="pill-btn" data-a="seite" data-id="${job?.id || ""}"><ha-icon icon="mdi:open-in-new"></ha-icon>Öffnen</button>`;
     if (!this._daten) {
       this._rahmen(FARBEN.aus, "", `<div class="body top"><div class="ostate">${this._ladefehler ? "Stempeluhr nicht erreichbar. Ist die Integration eingerichtet?" : "Wird geladen…"}</div></div>`);
       return;

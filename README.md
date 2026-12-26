@@ -10,7 +10,7 @@ Ein Tipp beim Kommen, ein Tipp beim Gehen. Die Pause zieht die Stempeluhr selbst
 
 ![Die Stempeluhr als Seite am PC, davor die Karte fürs Dashboard](https://raw.githubusercontent.com/Dingosworld/dingo-stempeluhr/main/docs/vorschau.png)
 
-**Inhalt:** [Was sie kann](#was-sie-kann) · [So sieht es aus](#so-sieht-es-aus) · [Installation](#installation) · [Die ersten Schritte](#die-ersten-schritte) · [Dashboard-Karte](#dashboard-karte) · [Besonderheiten](#besonderheiten) · [So wird gerechnet](#so-wird-gerechnet) · [Export und Sicherung](#export-und-sicherung) · [Häufige Fragen](#häufige-fragen)
+**Inhalt:** [Was sie kann](#was-sie-kann) · [So sieht es aus](#so-sieht-es-aus) · [Installation](#installation) · [Die ersten Schritte](#die-ersten-schritte) · [Dashboard-Karten](#dashboard-karten) · [Besonderheiten](#besonderheiten) · [So wird gerechnet](#so-wird-gerechnet) · [Export und Sicherung](#export-und-sicherung) · [Häufige Fragen](#häufige-fragen)
 
 ## Was sie kann
 
@@ -23,6 +23,7 @@ Ein Tipp beim Kommen, ein Tipp beim Gehen. Die Pause zieht die Stempeluhr selbst
 - 👥 **Mehrere Jobs und mehrere Personen**, jeder Job mit eigenen Regeln
 - 🔔 **Ausstempeln vergessen?** Nach 10 Stunden fragt die Uhr nach
 - ✏️ **Alles nachträglich änderbar:** Dienste nachtragen, Zeiten korrigieren, löschen
+- 🧩 **Vier Karten fürs Dashboard:** Stempeln, Übersicht, Urlaub und Backend. Damit geht alles auch ohne Seitenleiste
 - 📊 **Excel-Export**, wahlweise mit oder ohne Trinkgeld, und eine Sicherungsdatei zum Wiedereinspielen
 
 ## So sieht es aus
@@ -108,9 +109,20 @@ Danach oben bei Schritt 2 weitermachen.
 
 Pausenregeln, Urlaubsanspruch und weitere Jobs findest du unter **Backend**.
 
-## Dashboard-Karte
+## Dashboard-Karten
 
-Dashboard bearbeiten, Karte hinzufügen, „Dingo Stempeluhr“ wählen. Alles lässt sich dort anklicken. Als YAML sieht es so aus:
+Es gibt vier Karten. Du findest sie beim Bearbeiten des Dashboards unter **Karte hinzufügen**, such dort nach „Stempeluhr“. Nimm nur die, die du brauchst:
+
+| Karte | Wofür | Typ in YAML |
+|---|---|---|
+| **Dingo Stempeluhr** | Ein- und ausstempeln, Trinkgeld, Notiz | `custom:dingo-stempeluhr-card` |
+| **Dingo Stempeluhr: Übersicht** | Woche, Monat und Jahr mit Diagramm und Excel | `custom:dingo-stempeluhr-uebersicht-card` |
+| **Dingo Stempeluhr: Urlaub** | Resturlaub sehen, Urlaub, Krankheit und Feiertage eintragen | `custom:dingo-stempeluhr-urlaub-card` |
+| **Dingo Stempeluhr: Backend** | Zeiten nachtragen, Pausen, Urlaubsanspruch, Jobs, Sicherung | `custom:dingo-stempeluhr-backend-card` |
+
+![Die Karten Übersicht und Urlaub nebeneinander auf dem Dashboard](https://raw.githubusercontent.com/Dingosworld/dingo-stempeluhr/main/docs/bilder/karten.png)
+
+**Ganz ohne Seitenleiste:** Leg alle vier Karten aufs Dashboard, dann hast du dort alles, was auch die Seite kann. Wechselst du auf einer Karte den Job, wechseln die anderen mit. Den Knopf **Öffnen** auf der Stempelkarte kannst du dann ausblenden. Alles lässt sich dort anklicken. **Öffnen** auf der Stempelkarte führt zur ganzen Seite, **Zurück** oben links wieder zum Dashboard. Als YAML sieht es so aus:
 
 ```yaml
 type: custom:dingo-stempeluhr-card
@@ -118,6 +130,7 @@ type: custom:dingo-stempeluhr-card
 # job: Restaurant      nur diesen Job zeigen
 # name: Stempeluhr     eigener Titel
 # show_logo: true      Icon im Kopf zeigen
+# show_open: false     Knopf „Öffnen“ ausblenden (nur bei der Stempelkarte)
 ```
 
 ## Besonderheiten
@@ -201,7 +214,8 @@ Projekt herunterladen, unter Windows `tests/server.ps1` mit PowerShell starten u
 
 - Demo mit Beispieldaten: http://localhost:8377/tests/demo.html
 - Karten: http://localhost:8377/tests/karte.html
-- Prüfungen: http://localhost:8377/tests/test.html
+- Alle Karten auf einem Dashboard: http://localhost:8377/tests/demo.html?karten
+- Prüfungen: http://localhost:8377/tests/test.html (Rechnen und Speichern) und http://localhost:8377/tests/oberflaeche.html (Klicks)
 
 Dafür brauchst du Internet, weil Python hier im Browser läuft (Pyodide).
 
@@ -218,6 +232,7 @@ Dafür brauchst du Internet, weil Python hier im Browser läuft (Pyodide).
 - Optional tip and note after each shift
 - Several jobs and several people, private per Home Assistant user unless shared
 - A reminder after 10 hours in case you forgot to clock out, and every entry can be edited later
+- Four dashboard cards (clock, overview, vacation, back end), so it also works without the sidebar
 - Excel export with or without tips, and a backup file you can restore
 
 **Install:** use the button above, or add `https://github.com/Dingosworld/dingo-stempeluhr` as a custom repository (type: integration) in HACS or the Marketplace. Install it, restart Home Assistant, then add “Dingo Stempeluhr” under **Settings → Devices & services**. Reload the page once.
