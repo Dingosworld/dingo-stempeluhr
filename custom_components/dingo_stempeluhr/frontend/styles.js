@@ -41,6 +41,11 @@ svg.i { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; transition:transform .12s; }
 .stempel svg { width:38px; height:38px; }
 .stempel.ein { color:var(--ein); }
+/* Eingestempelt pulsiert der Knopf. --puls hält den Takt, wenn die Seite neu gezeichnet wird. */
+.stempel.ein { position:relative; animation:puls 2.4s ease-in-out var(--puls,0s) infinite; }
+.stempel.ein::after { content:""; position:absolute; inset:0; border-radius:50%; border:3px solid currentColor; pointer-events:none; animation:welle 2.4s ease-out var(--puls,0s) infinite; }
+@keyframes puls { 50% { scale:1.035; } }
+@keyframes welle { from { transform:scale(1); opacity:.6; } 80%,to { transform:scale(1.2); opacity:0; } }
 .stempel:active { transform:scale(.96); }
 .stempel:disabled { opacity:.5; }
 
@@ -142,5 +147,5 @@ input[type=checkbox],input[type=radio] { width:20px; height:20px; accent-color:v
   .wahl { width:100%; justify-content:space-between; } .wahl b { min-width:0; }
   .plot { margin-left:30px; }
 }
-@media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+@media (prefers-reduced-motion:reduce) { *,*::after { transition:none !important; animation:none !important; } .stempel.ein::after { display:none; } }
 `;

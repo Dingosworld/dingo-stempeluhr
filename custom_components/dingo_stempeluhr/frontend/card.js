@@ -293,7 +293,7 @@ class DingoStempeluhrCard extends HTMLElement {
 
     this._rahmen(farbe, offen ? "eingestempelt" : art ? art[0] : "ausgestempelt", `
       <div class="mid">
-        <button class="big" data-a="stempeln" aria-label="${offen ? "Ausstempeln" : "Einstempeln"}">${offen ? `<span class="num">${dauer(tag.arbeit)}</span>` : `<ha-icon icon="${art ? art[1] : "mdi:clock-check-outline"}"></ha-icon>`}</button>
+        <button class="big${offen ? " ein" : ""}"${offen ? ` style="--puls:-${Date.now() % 2400}ms"` : ""} data-a="stempeln" aria-label="${offen ? "Ausstempeln" : "Einstempeln"}">${offen ? `<span class="num">${dauer(tag.arbeit)}</span>` : `<ha-icon icon="${art ? art[1] : "mdi:clock-check-outline"}"></ha-icon>`}</button>
         <div class="mode">${titel}</div><div class="line">${zeile}</div>
         <div class="hint">Tippen: ${offen ? "ausstempeln" : heute.dienste.length ? "wieder einstempeln" : "einstempeln"}</div>
       </div>
@@ -326,6 +326,11 @@ const CSS = `
   .big { width:108px; height:108px; border-radius:50%; padding:0; display:flex; align-items:center; justify-content:center; color:var(--accent);
     background:radial-gradient(circle,color-mix(in srgb,var(--accent) 22%,#16171A) 0%,#16171A 70%); border:3px solid var(--accent);
     box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 10%,transparent),0 0 24px -6px var(--accent); transition:transform .15s; }
+  /* Eingestempelt pulsiert der Knopf. --puls hält den Takt, wenn die Karte neu gezeichnet wird. */
+  .big.ein { position:relative; animation:puls 2.4s ease-in-out var(--puls,0s) infinite; }
+  .big.ein::after { content:""; position:absolute; inset:-3px; border-radius:50%; border:3px solid var(--accent); pointer-events:none; animation:welle 2.4s ease-out var(--puls,0s) infinite; }
+  @keyframes puls { 50% { scale:1.035; } }
+  @keyframes welle { from { transform:scale(1); opacity:.6; } 80%,to { transform:scale(1.25); opacity:0; } }
   .big:active { transform:scale(.96); }
   .big ha-icon { --mdc-icon-size:48px; }
   .big .num { font-size:36px; font-weight:300; line-height:1; font-variant-numeric:tabular-nums; }
@@ -368,7 +373,7 @@ const CSS = `
   .row:last-child { border-bottom:none; } .row small { display:block; font-size:11px; color:#8C8F96; margin-top:2px; }
   .row.sum { color:#EDEDED; font-weight:600; } .st { white-space:nowrap; font-variant-numeric:tabular-nums; }
   @media (max-width:420px) { .big { width:96px; height:96px; } .big ha-icon { --mdc-icon-size:42px; } .big .num { font-size:32px; } .mode { font-size:22px; } }
-  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+  @media (prefers-reduced-motion:reduce) { *,*::after { transition:none !important; animation:none !important; } .big.ein::after { display:none; } }
 `;
 
 if (!customElements.get("dingo-stempeluhr-card")) {

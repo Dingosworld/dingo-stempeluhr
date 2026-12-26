@@ -50,6 +50,11 @@ try {
   pruef("Wiederherstellen auf der Seite", titel(seite) === "Sicherung wiederherstellen", titel(seite)); seite.dlg.close();
   act(seite, "dashboard").click(); await warte(300); pruef("Zurück führt aufs Dashboard", location.href === wo, location.href); seite.remove();
   const direkt = await neu("dingo-stempeluhr-panel"); pruef("Direkt geöffnet: kein Zurück-Knopf", !act(direkt, "dashboard")); direkt.remove();
+  const puls = (k, s) => getComputedStyle(k.shadowRoot.querySelector(s)).animationName, ruhig = matchMedia("(prefers-reduced-motion:reduce)").matches ? "none" : "puls";
+  const p2 = await neu("dingo-stempeluhr-panel"); pruef("Ausgestempelt: Knopf ruhig", puls(st, ".big") === "none" && puls(p2, ".stempel") === "none");
+  const wer = p2.profil.id, id = b.aktion("einstempeln", { profil: wer }).id; await warte(200); st._zeichnen(); p2.zeichnen();
+  pruef("Eingestempelt: Knopf pulsiert auf Karte und Seite", puls(st, ".big") === ruhig && puls(p2, ".stempel") === ruhig, [puls(st, ".big"), puls(p2, ".stempel")]);
+  b.aktion("ausstempeln", { profil: wer }); await warte(200); p2.remove();
   buehne.replaceChildren(); await warte(); b.aktion("einstempeln", { profil: j1 }); pruef("Entfernte Karten hören nicht mehr zu", !ue.abo && !st._abo);
 } catch (e) { aus.push(`FAIL Abbruch ${e.stack}`); }
 document.getElementById("o").textContent = `${aus.join("\n")}\nENDE`;

@@ -162,7 +162,7 @@ export class StempeluhrPanel extends HTMLElement {
     return `
       <section class="hero"><div><h1>${titel}</h1><p>${satz}</p>
         <div class="uhr">${dauer(aktiv.arbeit)}<small>Std. ${offen && aktiv.tag !== r.heute ? `am ${kurz(aktiv.tag)}` : "heute"}</small></div></div>
-        <button class="stempel${offen ? " ein" : ""}" data-act="stempeln">${icon(offen ? "raus" : "rein")}${offen ? "Ausstempeln" : "Einstempeln"}</button></section>
+        <button class="stempel${offen ? " ein" : ""}" data-act="stempeln"${offen ? ` style="--puls:-${Date.now() % 2400}ms"` : ""}>${icon(offen ? "raus" : "rein")}${offen ? "Ausstempeln" : "Einstempeln"}</button></section>
       ${frage ? `<div class="hinweis"><span>Hast du vergessen, dich auszustempeln? Du bist seit ${dauer((r.jetzt - offen.start) / 60)} Std. eingestempelt.</span><span class="paar"><button class="knopf" data-act="weiter" data-arg="${offen.id}">Ich arbeite noch</button><button class="knopf haupt" data-act="dienst" data-arg="${offen.id}">Ende eintragen</button></span></div>` : ""}
       ${aktiv.dienste.length ? `<div class="abschnitt"><h2>${aktiv.tag === r.heute ? "Heute" : lang(aktiv.tag)}</h2></div><div class="karte liste">${this.dienstZeilen(aktiv)}</div>` : ""}
       <div class="abschnitt"><h2>Überstunden</h2></div>
