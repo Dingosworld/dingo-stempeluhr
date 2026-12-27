@@ -24,7 +24,7 @@ Ein Tipp beim Kommen, ein Tipp beim Gehen. Die Pause zieht die Stempeluhr selbst
 - 🔔 **Ausstempeln vergessen?** Nach 10 Stunden fragt die Uhr nach
 - ✏️ **Alles nachträglich änderbar:** Dienste nachtragen, Zeiten korrigieren, löschen
 - 🧩 **Vier Karten fürs Dashboard:** Stempeln, Übersicht, Urlaub und Backend. Damit geht alles auch ohne Seitenleiste
-- 📊 **Excel-Export**, wahlweise mit oder ohne Trinkgeld, und eine Sicherungsdatei zum Wiedereinspielen
+- 📄 **PDF und Excel**, jeder Monat einzeln aufgeschlüsselt, zum Beispiel für den Chef. Wahlweise mit oder ohne Trinkgeld, und eine Sicherungsdatei zum Wiedereinspielen
 
 ## So sieht es aus
 
@@ -49,7 +49,7 @@ Nach dem Ausstempeln kommen zwei kurze Fragen: erst das Trinkgeld, dann eine Not
 ![Monatsübersicht mit Diagramm und jedem einzelnen Tag](https://raw.githubusercontent.com/Dingosworld/dingo-stempeluhr/main/docs/bilder/monat.png)
 
 <details>
-<summary><b>Mehr Bilder: Jahr, Urlaub, Backend und Excel</b></summary>
+<summary><b>Mehr Bilder: Jahr, Urlaub, Backend, PDF und Excel</b></summary>
 
 **Das ganze Jahr**
 
@@ -62,6 +62,10 @@ Nach dem Ausstempeln kommen zwei kurze Fragen: erst das Trinkgeld, dann eine Not
 **Backend: Zeiten, Pausen, Urlaub, Jobs und Export**
 
 ![Backend mit allen Einstellungen](https://raw.githubusercontent.com/Dingosworld/dingo-stempeluhr/main/docs/bilder/backend.png)
+
+**PDF: jeder Monat auf einer Seite**
+
+![PDF-Seite für einen Monat mit allen Tagen, darunter die Summen](https://raw.githubusercontent.com/Dingosworld/dingo-stempeluhr/main/docs/bilder/pdf-monat.png)
 
 **Excel: jeder Monat auf einem Blatt**
 
@@ -116,7 +120,7 @@ Es gibt vier Karten. Du findest sie beim Bearbeiten des Dashboards unter **Karte
 | Karte | Wofür | Typ in YAML |
 |---|---|---|
 | **Dingo Stempeluhr** | Ein- und ausstempeln, Trinkgeld, Notiz | `custom:dingo-stempeluhr-card` |
-| **Dingo Stempeluhr: Übersicht** | Woche, Monat und Jahr mit Diagramm und Excel | `custom:dingo-stempeluhr-uebersicht-card` |
+| **Dingo Stempeluhr: Übersicht** | Woche, Monat und Jahr mit Diagramm, Excel und PDF | `custom:dingo-stempeluhr-uebersicht-card` |
 | **Dingo Stempeluhr: Urlaub** | Resturlaub sehen, Urlaub, Krankheit und Feiertage eintragen | `custom:dingo-stempeluhr-urlaub-card` |
 | **Dingo Stempeluhr: Backend** | Zeiten nachtragen, Pausen, Urlaubsanspruch, Jobs, Sicherung | `custom:dingo-stempeluhr-backend-card` |
 
@@ -164,7 +168,7 @@ Jeder Job hat eigene Stunden, Pausen, Urlaubstage und ein eigenes Stundenkonto. 
 
 ### Job ohne Trinkgeld
 
-Bekommst du in einem Job kein Trinkgeld, nimmst du im Backend unter „Personen und Jobs“ beim Job den Haken **Trinkgeld erfassen** heraus. Dann fragt die Uhr nicht mehr danach, und es verschwindet aus Karten, Übersichten und Excel. Andere Jobs bleiben, wie sie sind. Schon eingetragene Beträge bleiben gespeichert und sind wieder da, wenn du den Haken neu setzt.
+Bekommst du in einem Job kein Trinkgeld, nimmst du im Backend unter „Personen und Jobs“ beim Job den Haken **Trinkgeld erfassen** heraus. Dann fragt die Uhr nicht mehr danach, und es verschwindet aus Karten, Übersichten, Excel und PDF. Andere Jobs bleiben, wie sie sind. Schon eingetragene Beträge bleiben gespeichert und sind wieder da, wenn du den Haken neu setzt.
 
 ### Mehrere Personen
 
@@ -196,6 +200,8 @@ Die voreingestellten Pausen sind nur ein Vorschlag. Was für dich gilt, steht in
 ## Export und Sicherung
 
 - **Excel:** in der Übersicht für den gezeigten Zeitraum, im Backend für alles. Jeder Monat steht auf einem eigenen Blatt, vom 1. bis zum letzten Tag, darunter Summen und Plus- oder Minusstunden. Bei mehreren Monaten liegt vorn eine Übersicht. Beim Speichern wählst du „Mit Trinkgeld“ oder „Ohne Trinkgeld“. Zum Ansehen: [Beispiel mit Trinkgeld](docs/Beispiel-Export.xlsx) und [ohne](docs/Beispiel-Export%20ohne%20Trinkgeld.xlsx).
+- **PDF:** dieselben Angaben zum Ausdrucken oder Weitergeben, jeder Monat auf einer eigenen Seite im Format A4. Für den Chef öffnest du die Übersicht, wählst **Monat** und tippst auf **PDF**. Für ein ganzes Jahr oder alles kommt vorn eine Übersicht dazu. Notizen stehen mit drin. Zum Ansehen: [Beispiel-PDF](docs/Beispiel-Export.pdf). Emojis fallen im PDF weg, und Schriften wie Kyrillisch oder Arabisch gehen dort nicht.
+- **Stunden im PDF** stehen als Stunden und Minuten, zum Beispiel 7:30.
 - **Stunden in Excel** sind Dezimalzahlen, damit Excel damit rechnen kann: 7,50 bedeutet 7 Stunden 30 Minuten.
 - **Sicherungsdatei:** im Backend speichern und dort wieder einspielen. Gibt es einen Job schon, ersetzt ihn der Stand aus der Datei.
 - **Sicherung von Home Assistant:** Deine Zeiten stecken in jeder vollständigen Sicherung. Lädt eine App diese nach Google Drive hoch, sind sie auch dort enthalten.
@@ -237,7 +243,7 @@ Dafür brauchst du Internet, weil Python hier im Browser läuft (Pyodide).
 - Several jobs and several people, private per Home Assistant user unless shared
 - A reminder after 10 hours in case you forgot to clock out, and every entry can be edited later
 - Four dashboard cards (clock, overview, vacation, back end), so it also works without the sidebar
-- Excel export with or without tips (tips can be switched off per job), and a backup file you can restore
+- PDF and Excel export, broken down by month, with or without tips (tips can be switched off per job), and a backup file you can restore
 
 **Install:** use the button above, or add `https://github.com/Dingosworld/dingo-stempeluhr` as a custom repository (type: integration) in HACS or the Marketplace. Install it, restart Home Assistant, then add “Dingo Stempeluhr” under **Settings → Devices & services**. Reload the page once.
 

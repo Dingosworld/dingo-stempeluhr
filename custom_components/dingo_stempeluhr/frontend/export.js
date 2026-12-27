@@ -80,11 +80,11 @@ function mappe(blaetter) {
 }
 
 // ---------- Inhalt ----------
-const ARTEN = { urlaub: "Urlaub", krank: "Krank", feiertag: "Feiertag" };
+export const ARTEN = { urlaub: "Urlaub", krank: "Krank", feiertag: "Feiertag" };
 const std = (m, art = "std") => [m / 60, art];
-const uhr = (sek) => new Date(sek * 1000).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-const text = (s, opt) => datum(s).toLocaleDateString("de-DE", opt);
-const tagText = (s) => text(s, { day: "2-digit", month: "2-digit", year: "numeric" });
+export const uhr = (sek) => new Date(sek * 1000).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+export const text = (s, opt) => datum(s).toLocaleDateString("de-DE", opt);
+export const tagText = (s) => text(s, { day: "2-digit", month: "2-digit", year: "numeric" });
 
 /** Ganzer Zeitraum seit dem ersten Eintrag, bis heute oder zum letzten geplanten Urlaub. */
 export function allesVonBis(r) {
@@ -93,6 +93,14 @@ export function allesVonBis(r) {
   for (const a of r.abwesenheiten) { if (a.von < von) von = a.von; if (a.bis > bis) bis = a.bis; }
   if (von > bis) von = bis;
   return [von, bis];
+}
+
+/** Erste Tage aller Monate im Zeitraum. Monate ganz ohne Daten (vor dem Jobbeginn, in der Zukunft) fehlen, außer es bliebe keiner übrig. */
+export function monateMitDaten(r, von, bis) {
+  const [ab, ende] = allesVonBis(r), monate = [];
+  for (let t = monatsErster(von); t <= bis; t = plusMonate(t, 1)) monate.push(t);
+  const belegt = monate.filter((t) => monatsLetzter(t) >= ab && t <= ende);
+  return belegt.length ? belegt : monate.slice(0, 1);
 }
 
 const HINWEIS = ["Stunden sind Dezimalzahlen: 7,50 bedeutet 7 Stunden 30 Minuten."];
@@ -129,12 +137,7 @@ function tageblatt(r, von, bis, name, trinkgeld) {
  */
 export function excel(r, von, bis, titel, { trinkgeld = true, woche = false } = {}) {
   if (woche) return mappe([tageblatt(r, von, bis, titel, trinkgeld)]);
-  const [ab, ende] = allesVonBis(r), tg = (z) => (trinkgeld ? [z] : []);
-  // Monate ganz ohne Daten (vor dem Jobbeginn, in der Zukunft) weglassen, außer es bliebe keiner übrig.
-  let monate = [];
-  for (let t = monatsErster(von); t <= bis; t = plusMonate(t, 1)) monate.push(t);
-  const belegt = monate.filter((t) => monatsLetzter(t) >= ab && t <= ende);
-  monate = belegt.length ? belegt : monate.slice(0, 1);
+  const monate = monateMitDaten(r, von, bis), tg = (z) => (trinkgeld ? [z] : []);
   const blaetter = monate.map((t) => tageblatt(r, t, monatsLetzter(t), text(t, { month: "long", year: "numeric" }), trinkgeld));
   if (blaetter.length === 1) return mappe(blaetter);
 

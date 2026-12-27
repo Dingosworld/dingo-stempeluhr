@@ -36,6 +36,14 @@ try {
 
   act(ue, "sicht", "jahr").click(); act(ue, "monat").click(); pruef("Jahr, dann Monat antippen", ue.sicht === "monat" && ue.tab === "uebersicht" && ue.bezug.slice(5, 7) === "01", ue.bezug);
   act(ue, "excel").click(); pruef("Excel-Frage", titel(ue) === "Excel-Datei speichern"); ue.dlg.close();
+  { // PDF: Knopf, Nachfrage, gespeicherte Datei
+    let n = null; const k = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { n = this.download; };
+    ue.sicht = "monat"; ue.zeichnen(); act(ue, "pdf").click(); pruef("PDF-Frage", titel(ue) === "PDF speichern", titel(ue));
+    ue.dlg.querySelector('[data-arg="ohne"]').click(); await warte(); pruef("PDF für den Monat wird gespeichert", !ue.dlg.open && n?.endsWith("ohne Trinkgeld.pdf"), n);
+    act(ba, "pdf", "alles").click(); ba.dlg.querySelector('[data-arg="mit"]').click(); await warte(); pruef("Alles als PDF im Backend", n?.endsWith("Gesamt.pdf"), n);
+    act(ba, "excel", "alles").click(); ba.dlg.querySelector('[data-arg="mit"]').click(); await warte(); pruef("Alles als Excel geht weiter", n?.endsWith("Gesamt.xlsx"), n);
+    HTMLAnchorElement.prototype.click = k;
+  }
   act(ur, "abw-neu").click(); const f = ur.dlg.querySelector("form").elements;
   f.von.value = plusTage(heute, 7); f.bis.value = plusTage(heute, 13); ur.dlg.querySelector("form").requestSubmit(); await warte();
   pruef("Urlaub eintragen auf der Karte", b.sicht().abwesenheiten.length === 1 && !ur.dlg.open && b.sicht().abwesenheiten[0].profil === j1);

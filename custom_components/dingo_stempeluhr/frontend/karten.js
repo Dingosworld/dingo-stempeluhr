@@ -59,7 +59,7 @@ class BereichKarte extends StempeluhrPanel {
 
 window.customCards = window.customCards || [];
 for (const [tab, titel, description] of [
-  ["uebersicht", "Übersicht", "Woche, Monat und Jahr mit Diagramm, allen Tagen und Excel-Export."],
+  ["uebersicht", "Übersicht", "Woche, Monat und Jahr mit Diagramm, allen Tagen, Excel und PDF."],
   ["urlaub", "Urlaub", "Resturlaub, Anspruch und alle Einträge. Urlaub, Krankheit und Feiertage eintragen."],
   ["backend", "Backend", "Zeiten nachtragen und ändern, Pausen, Urlaubsanspruch, Personen und Jobs, Sicherung."],
 ]) {

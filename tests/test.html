@@ -165,8 +165,14 @@ ist("Löschen räumt alles weg", b.sicht(), { profile: [], dienste: [], abwesenh
   await lade("/ohne.xlsx", X.excel(rx, "2026-03-01", "2026-04-30", "Gesamt", { trinkgeld: false })); await lade("/woche.xlsx", X.excel(rx, "2026-03-30", "2026-04-05", "2026 KW 14", { woche: true })); await lade("/jahr.xlsx", X.excel(rx, "2026-01-01", "2026-12-31", "2026"));
   b.py.globals.set("SOLL", b.py.toPy({ start: rx.start, maerz: rx.monat("2026-03-01").saldo / 60, april: rx.monat("2026-04-01").saldo / 60, konto_maerz: rx.konto("2026-03-31") / 60, konto: rx.konto() / 60 }));
   ist("März und April", [rx.monat("2026-03-01").trinkgeld, rx.monat("2026-04-01").trinkgeld], [2250, 2025]);
+  const { pdf } = await import("../custom_components/dingo_stempeluhr/frontend/pdf.js");
+  const viel = { ...s, dienste: [...s.dienste, ...Array.from({ length: 20 }, (_, i) => ({ id: "v" + i, profil: j1, start: z(`2026-03-${C.iso(new Date(2026, 2, i + 5)).slice(8)}`, "08:00"), ende: z(`2026-03-${C.iso(new Date(2026, 2, i + 5)).slice(8)}`, "09:00"), pause: null, trinkgeld: 0, notiz: "(a\\b) Straße Łukasz 😀 5 € " + "Wort ".repeat(50) }))] };
+  await lade("/alles.pdf", pdf(rx, "2026-03-01", "2026-04-30", "Gesamt")); await lade("/monat.pdf", pdf(rx, "2026-03-01", "2026-03-31", "März 2026")); await lade("/ohne.pdf", pdf(rx, "2026-03-01", "2026-04-30", "Gesamt", { trinkgeld: false }));
+  await lade("/woche.pdf", pdf(rx, "2026-03-30", "2026-04-05", "2026 KW 14", { woche: true })); await lade("/lang.pdf", pdf(new C.Rechner(viel, rx.profil, rx.jetzt), "2026-03-01", "2026-03-31", "März 2026"));
   await b.py.loadPackage("micropip");
   aus.push(await b.py.runPythonAsync(await (await fetch("excel_pruefen.py")).text()));
+  b.py.globals.set("SOLL", b.py.toPy({ saldo: C.saldoText(rx.monat("2026-03-01").saldo).replace("−", "-"), konto: C.saldoText(rx.konto("2026-03-31")).replace("−", "-") }));
+  aus.push(await b.py.runPythonAsync(await (await fetch("pdf_pruefen.py")).text()));
 }
 
 // Anbindung an Home Assistant mit nachgebauten HA-Modulen

@@ -4,6 +4,7 @@ import {
 } from "./calc.js";
 import { CSS } from "./styles.js";
 import { allesVonBis, excel, sicherung, speichern } from "./export.js";
+import { pdf } from "./pdf.js";
 
 const DOMAIN = "dingo_stempeluhr";
 export const MERKER = `${DOMAIN}_job`;
@@ -192,7 +193,7 @@ export class StempeluhrPanel extends HTMLElement {
     const titel = s === "woche" ? `KW ${kw.kw}, ${kurz(p.von)} bis ${kurz(p.bis)}` : s === "monat" ? monatName(b) : b.slice(0, 4);
     return `
       <div class="abschnitt" style="margin-top:0"><div class="tabs" role="group" aria-label="Zeitraum">${[["woche", "Woche"], ["monat", "Monat"], ["jahr", "Jahr"]].map(([k, n]) => `<button data-act="sicht" data-arg="${k}" aria-pressed="${k === s}">${n}</button>`).join("")}</div>
-        <div class="wahl re"><button class="knopf rund" data-act="blaettern" data-arg="-1" aria-label="Zurück">${icon("links")}</button><b>${titel}</b><button class="knopf rund" data-act="blaettern" data-arg="1" aria-label="Weiter">${icon("rechts")}</button></div><button class="knopf" data-act="excel">${icon("laden")}Excel</button></div>
+        <div class="wahl re"><button class="knopf rund" data-act="blaettern" data-arg="-1" aria-label="Zurück">${icon("links")}</button><b>${titel}</b><button class="knopf rund" data-act="blaettern" data-arg="1" aria-label="Weiter">${icon("rechts")}</button></div><span class="paar"><button class="knopf" data-act="excel">${icon("laden")}Excel</button><button class="knopf" data-act="pdf">${icon("laden")}PDF</button></span></div>
       ${this.kennzahlen(p)}
       <div class="karte" style="margin-top:12px">${this.diagramm(p)}</div>
       <div class="karte" style="margin-top:12px">${s === "jahr" ? this.tabelleJahr(p) : this.tabelleTage(p)}</div>`;
@@ -313,8 +314,8 @@ export class StempeluhrPanel extends HTMLElement {
           <section class="karte"><div class="abschnitt" style="margin:0 0 6px"><h2>Personen und Jobs</h2><button class="knopf re" data-act="job-neu">${icon("plus")}Neuer Job</button></div>
             <div class="liste">${personen(this.jobs).flatMap((g) => g.jobs).map((x) => `<button class="zeile" data-act="job-edit" data-arg="${x.id}"><span class="mitte">${esc(x.name)}<small>${[esc(x.person), x.geteilt ? "für alle Benutzer sichtbar" : "nur für dich sichtbar", !mitTrinkgeld(x) && "ohne Trinkgeld", x.start_saldo && `Startsaldo ${saldoText(x.start_saldo)}`, x.ende && `endet am ${voll(x.ende)}`].filter(Boolean).join(", ")}</small></span><span class="re">Ändern</span></button>`).join("")}</div></section>
           <section class="karte"><h2>Export und Sicherung</h2>
-            <p class="neben">Die Excel-Datei enthält eine Übersicht und jeden Monat auf einem eigenen Blatt, für ${esc(p.name)}${p.person ? ` (${esc(p.person)})` : ""}. Einzelne Monate exportierst du in der Übersicht.</p>
-            <div class="fuss" style="justify-content:flex-start;margin-top:12px"><button class="knopf" data-act="excel" data-arg="alles">${icon("laden")}Alles als Excel</button></div>
+            <p class="neben">Excel und PDF enthalten eine Übersicht und jeden Monat einzeln, für ${esc(p.name)}${p.person ? ` (${esc(p.person)})` : ""}. Einen einzelnen Monat, zum Beispiel für den Chef, speicherst du unter Übersicht.</p>
+            <div class="fuss" style="justify-content:flex-start;margin-top:12px"><button class="knopf" data-act="excel" data-arg="alles">${icon("laden")}Alles als Excel</button><button class="knopf" data-act="pdf" data-arg="alles">${icon("laden")}Alles als PDF</button></div>
             <p class="neben" style="margin-top:18px">Die Sicherungsdatei enthält alle deine Jobs und lässt sich hier wieder einspielen. Zusätzlich stecken alle Zeiten in jeder Sicherung von Home Assistant.</p>
             <div class="fuss" style="justify-content:flex-start;margin-top:12px"><button class="knopf" data-act="sichern">${icon("laden")}Sicherung speichern</button><button class="knopf" data-act="zurueck">Wiederherstellen</button></div></section>
         </div></div>`;
@@ -346,8 +347,8 @@ export class StempeluhrPanel extends HTMLElement {
       case "woche": gehe({ tab: "uebersicht", sicht: "woche", bezug: arg }); seitenanfang(); break;
       case "stempeln": this.stempeln(el); break;
       case "tag": this.dialogTag(arg); break;
-      case "excel": this.dialogExcel(arg); break;
-      case "excel-los": this.excel(this.excelAlles, arg === "mit"); this.dlg.close(); break;
+      case "excel": case "pdf": this.dialogExport(act, arg); break;
+      case "export-los": this.exportieren(...this.exportWas, arg === "mit"); this.dlg.close(); break;
       case "sichern": speichern(sicherung(this.daten), `Stempeluhr-Sicherung ${iso(new Date())}.json`); break;
       case "zurueck": this.dialogZurueck(); break;
       case "dienst": this.dialogDienst(this.daten.dienste.find((d) => d.id === arg)); break;
@@ -377,23 +378,24 @@ export class StempeluhrPanel extends HTMLElement {
     } finally { this.zeichnen(); }
   }
 
-  dialogExcel(alles) {
-    if (!this.tg) { this.excel(alles, false); return; } // nichts auszuwählen
-    this.excelAlles = alles;
+  /** art: "excel" oder "pdf". alles: der ganze Job statt des gezeigten Zeitraums. */
+  dialogExport(art, alles) {
+    if (!this.tg) { this.exportieren(art, alles, false); return; } // nichts auszuwählen
+    this.exportWas = [art, alles];
     this.dialog({
-      titel: "Excel-Datei speichern",
-      html: `<p class="hilfe">Jeder Monat steht auf einem eigenen Blatt, vom 1. bis zum letzten Tag. Darunter siehst du die Summe und deine Plus- oder Minusstunden.</p>
-        <div class="zwei"><button type="button" class="knopf haupt" data-act="excel-los" data-arg="mit">Mit Trinkgeld</button><button type="button" class="knopf haupt" data-act="excel-los" data-arg="ohne">Ohne Trinkgeld</button></div>`,
+      titel: art === "pdf" ? "PDF speichern" : "Excel-Datei speichern",
+      html: `<p class="hilfe">Jeder Monat steht auf ${art === "pdf" ? "einer eigenen Seite" : "einem eigenen Blatt"}, vom 1. bis zum letzten Tag. Darunter siehst du die Summe und deine Plus- oder Minusstunden.</p>
+        <div class="zwei"><button type="button" class="knopf haupt" data-act="export-los" data-arg="mit">Mit Trinkgeld</button><button type="button" class="knopf haupt" data-act="export-los" data-arg="ohne">Ohne Trinkgeld</button></div>`,
     });
   }
 
-  excel(alles, trinkgeld) {
+  exportieren(art, alles, trinkgeld) {
     const r = this.rechner(), b = this.bezug, kw = kalenderwoche(b);
     const [von, bis, titel] = alles ? [...allesVonBis(r), "Gesamt"]
       : this.sicht === "woche" ? [montag(b), plusTage(montag(b), 6), `${kw.jahr} KW ${kw.kw}`]
         : this.sicht === "monat" ? [monatsErster(b), monatsLetzter(b), monatName(b)] : [`${b.slice(0, 4)}-01-01`, `${b.slice(0, 4)}-12-31`, b.slice(0, 4)];
     const wer = personen(this.daten.profile).length > 1 && this.profil.person ? `${this.profil.person} ` : "";
-    speichern(excel(r, von, bis, titel, { trinkgeld, woche: !alles && this.sicht === "woche" }), `Stempeluhr ${wer}${this.profil.name} ${titel}${trinkgeld || !this.tg ? "" : " ohne Trinkgeld"}.xlsx`);
+    speichern((art === "pdf" ? pdf : excel)(r, von, bis, titel, { trinkgeld, woche: !alles && this.sicht === "woche" }), `Stempeluhr ${wer}${this.profil.name} ${titel}${trinkgeld || !this.tg ? "" : " ohne Trinkgeld"}.${art === "pdf" ? "pdf" : "xlsx"}`);
   }
 
   // ---------- Dialoge ----------
