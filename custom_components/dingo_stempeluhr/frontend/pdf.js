@@ -1,5 +1,6 @@
 // PDF zum Ausdrucken und Weitergeben, ohne fremde Bibliotheken. Aufbau wie die Excel-Datei: jeder Monat auf eigener Seite.
 import { dauer, geld, monatsLetzter, saldoText, tage, wochentag, zahl } from "./calc.js";
+import { LOGO_DATEN, LOGO_GROESSE } from "./pdf-logo.js";
 import { ARTEN, monateMitDaten, tagText, text, uhr } from "./export.js";
 
 // ---------- Schrift: Helvetica steckt in jedem PDF-Programm, nur die Breiten (1/1000) muss man kennen ----------
@@ -61,6 +62,7 @@ class Papier {
   constructor() { this.seiten = []; this.neu(); }
   neu() { this.seiten.push([]); this.y = RAND; }
   flaeche(x, y, b, h, farbe) { this.seiten.at(-1).push(`${farbe} rg ${n(x)} ${n(H - y - h)} ${n(b)} ${n(h)} re f`); }
+  logo(x, y, g) { this.seiten.at(-1).push(`q ${n(g)} 0 0 ${n(g)} ${n(x)} ${n(H - y - g)} cm /L Do Q`); }
   /** y ist die Grundlinie. `rechts`: x ist die rechte Kante. */
   schreibe(s, x, y, { gr = 8, fett = false, farbe = TINTE, rechts = false, max = 0, roh = false } = {}) {
     let t = roh ? s : latin(s);
@@ -78,13 +80,15 @@ class Papier {
     });
     const hex = [..."\ufeff" + titel].flatMap((z) => z.split("")).map((c) => c.charCodeAt(0).toString(16).padStart(4, "0")).join("");
     const schrift = (name) => `<</Type/Font/Subtype/Type1/BaseFont/${name}/Encoding/WinAnsiEncoding>>`;
+    const logo = atob(LOGO_DATEN);
     const objekte = [
       "<</Type/Catalog/Pages 2 0 R/Lang(de-DE)/ViewerPreferences<</DisplayDocTitle true>>>>",
-      `<</Type/Pages/Count ${this.seiten.length}/Kids[${this.seiten.map((_, i) => `${6 + 2 * i} 0 R`).join(" ")}]>>`,
+      `<</Type/Pages/Count ${this.seiten.length}/Kids[${this.seiten.map((_, i) => `${7 + 2 * i} 0 R`).join(" ")}]>>`,
       schrift("Helvetica"), schrift("Helvetica-Bold"), `<</Title<${hex}>/Creator(Dingo Stempeluhr)>>`,
+      `<</Type/XObject/Subtype/Image/Width ${LOGO_GROESSE}/Height ${LOGO_GROESSE}/ColorSpace/DeviceGray/BitsPerComponent 4/Interpolate true/Filter/FlateDecode/Length ${logo.length}>>stream\n${logo}\nendstream`,
       ...this.seiten.flatMap((s, i) => {
         const inhalt = s.join("\n");
-        return [`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${B} ${H}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${7 + 2 * i} 0 R>>`, `<</Length ${inhalt.length}>>stream\n${inhalt}\nendstream`];
+        return [`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${B} ${H}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>/XObject<</L 6 0 R>>>>/Contents ${8 + 2 * i} 0 R>>`, `<</Length ${inhalt.length}>>stream\n${inhalt}\nendstream`];
       }),
     ];
     let pdf = "%PDF-1.4\n%\xe2\xe3\xcf\xd3\n";
@@ -95,11 +99,13 @@ class Papier {
   }
 }
 
-/** Seitenkopf: Titel links, Person und Job darunter. */
+/** Seitenkopf: Titel links, Person und Job darunter, rechts das Logo. */
 function kopf(p, titel, r) {
-  p.schreibe(titel, RAND, p.y + 16, { gr: 18, fett: true, max: B - 2 * RAND });
-  p.schreibe([r.profil.person, r.profil.name].filter(Boolean).join(", "), RAND, p.y + 32, { gr: 10.5, farbe: GRAU, max: B - 2 * RAND });
-  p.y += 44;
+  const LOGO = 48, max = B - 2 * RAND - LOGO - 12;
+  p.logo(B - RAND - LOGO, p.y - 8, LOGO);
+  p.schreibe(titel, RAND, p.y + 16, { gr: 18, fett: true, max });
+  p.schreibe([r.profil.person, r.profil.name].filter(Boolean).join(", "), RAND, p.y + 32, { gr: 10.5, farbe: GRAU, max });
+  p.y += 46;
 }
 
 const farbeVon = (min) => (Math.round(min) > 0 ? PLUS : Math.round(min) < 0 ? MINUS : TINTE);

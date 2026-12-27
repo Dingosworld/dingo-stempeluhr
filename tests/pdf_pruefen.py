@@ -1,7 +1,7 @@
 """Liest die erzeugten PDF-Dateien mit pypdf und prüft Seiten, Inhalt und Summen."""
 import re
 import micropip
-await micropip.install("pypdf")
+await micropip.install(["pypdf", "pillow"])
 from pypdf import PdfReader
 
 aus = []
@@ -23,4 +23,5 @@ ist("PDF: Woche ist eine Seite mit 7 Tagen", (len(w), len(re.findall(r"(?:Mo|Di|
 x = lies("lang")
 ist("PDF: lange Notizen laufen auf weitere Seiten, kein Tag fehlt", (len(x) > 1, "(Fortsetzung)" in x[1], len(re.findall(r"(?:Mo|Di|Mi|Do|Fr|Sa|So) \d\d\.03\.", "\n".join(x)))), (True, True, 31))
 ist("PDF: Klammern, Umlaute und fremde Zeichen", all(t in x[0] for t in ("(a\\b)", "Straße", "Lukasz", "5 €")), True)
+ist("PDF: Logo auf jeder Seite, in Graustufen", [[(b.image.mode, b.image.size) for b in s.images] for s in PdfReader("/alles.pdf").pages], [[("L", (360, 360))]] * 3)
 "\n".join(aus)

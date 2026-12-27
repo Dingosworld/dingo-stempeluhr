@@ -200,7 +200,7 @@ Die voreingestellten Pausen sind nur ein Vorschlag. Was für dich gilt, steht in
 ## Export und Sicherung
 
 - **Excel:** in der Übersicht für den gezeigten Zeitraum, im Backend für alles. Jeder Monat steht auf einem eigenen Blatt, vom 1. bis zum letzten Tag, darunter Summen und Plus- oder Minusstunden. Bei mehreren Monaten liegt vorn eine Übersicht. Beim Speichern wählst du „Mit Trinkgeld“ oder „Ohne Trinkgeld“. Zum Ansehen: [Beispiel mit Trinkgeld](docs/Beispiel-Export.xlsx) und [ohne](docs/Beispiel-Export%20ohne%20Trinkgeld.xlsx).
-- **PDF:** dieselben Angaben zum Ausdrucken oder Weitergeben, jeder Monat auf einer eigenen Seite im Format A4. Für den Chef öffnest du die Übersicht, wählst **Monat** und tippst auf **PDF**. Für ein ganzes Jahr oder alles kommt vorn eine Übersicht dazu. Notizen stehen mit drin. Zum Ansehen: [Beispiel-PDF](docs/Beispiel-Export.pdf). Emojis fallen im PDF weg, und Schriften wie Kyrillisch oder Arabisch gehen dort nicht.
+- **PDF:** dieselben Angaben zum Ausdrucken oder Weitergeben, jeder Monat auf einer eigenen Seite im Format A4, oben rechts das Logo in Schwarz-Weiß. Für den Chef öffnest du die Übersicht, wählst **Monat** und tippst auf **PDF**. Für ein ganzes Jahr oder alles kommt vorn eine Übersicht dazu. Notizen stehen mit drin. Zum Ansehen: [Beispiel-PDF](docs/Beispiel-Export.pdf). Emojis fallen im PDF weg, und Schriften wie Kyrillisch oder Arabisch gehen dort nicht.
 - **Stunden im PDF** stehen als Stunden und Minuten, zum Beispiel 7:30.
 - **Stunden in Excel** sind Dezimalzahlen, damit Excel damit rechnen kann: 7,50 bedeutet 7 Stunden 30 Minuten.
 - **Sicherungsdatei:** im Backend speichern und dort wieder einspielen. Gibt es einen Job schon, ersetzt ihn der Stand aus der Datei.
