@@ -1,5 +1,7 @@
 // Rechenlogik der Stempeluhr, ohne Oberfläche. Dauern in Minuten, Zeiten in Unix-Sekunden.
 
+import { feiertage } from "./feiertage.js";
+
 const zwei = (n) => String(n).padStart(2, "0");
 export const iso = (d) => `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`;
 export const datum = (s) => { const [y, m, t] = s.split("-").map(Number); return new Date(y, m - 1, t); };
@@ -99,13 +101,19 @@ export class Rechner {
 
   imJob(tag) { return tag >= this.start && !(this.profil.ende && tag > this.profil.ende); }
 
-  /** Eingetragene Abwesenheit an einem Tag. Feiertag geht vor Krankheit, Krankheit vor Urlaub. */
+  /** Gesetzlicher Feiertag aus dem Bundesland des Jobs, in der Form einer Abwesenheit. */
+  gesetzlich(tag) {
+    const name = this.profil.feiertage && this.imJob(tag) && feiertage(this.profil.feiertage, Number(tag.slice(0, 4))).get(tag);
+    return name ? { auto: true, art: "feiertag", von: tag, bis: tag, notiz: name } : null;
+  }
+
+  /** Abwesenheit an einem Tag. Feiertag geht vor Krankheit, Krankheit vor Urlaub, ein eigener Feiertag vor dem gesetzlichen. */
   abwesend(tag) {
     let abw = null;
     for (const a of this.abwesenheiten) {
       if (a.von <= tag && tag <= a.bis && (!abw || RANG[a.art] > RANG[abw.art])) abw = a;
     }
-    return abw;
+    return abw?.art === "feiertag" ? abw : this.gesetzlich(tag) || abw;
   }
 
   /** Ist das ein Tag, an dem gearbeitet werden soll? */
@@ -174,6 +182,7 @@ export class Rechner {
       pause = dienste.reduce((s, d) => s + Math.min(d.abzug, d.brutto), 0);
     }
 
+    const arbeit = brutto - pause;
     const abw = this.abwesend(tag);
     let gutschrift = 0, urlaub = 0;
     if (abw) {
@@ -181,9 +190,10 @@ export class Rechner {
       if (abw.art === "urlaub") {
         if (abw.jeder_tag || this.arbeitstag(tag)) { urlaub = teil; gutschrift = teil * urlaubMinuten(r); }
       } else gutschrift = teil * soll;
+      // Ohne Zuschlag füllt der Feiertag nur bis zum Soll auf, wenn an ihm gearbeitet wird.
+      if (abw.art === "feiertag" && this.profil.feiertag_plus === false) gutschrift = Math.min(gutschrift, Math.max(0, soll - arbeit));
     }
     const laeuft = dienste.some((d) => d.ende == null);
-    const arbeit = brutto - pause;
     // Abgeschaltet zählt es nirgends. Eingetragene Beträge bleiben gespeichert.
     if (!mitTrinkgeld(this.profil)) for (const d of dienste) d.trinkgeld = 0;
     const erg = {

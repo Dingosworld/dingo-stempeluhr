@@ -129,6 +129,7 @@ input[type=checkbox],input[type=radio] { width:20px; height:20px; accent-color:v
 .wtage input:focus-visible + span { outline:2px solid var(--gold); outline-offset:2px; }
 .pregel { display:grid; grid-template-columns:minmax(74px,.9fr) 1fr 1fr 44px; gap:8px; align-items:center; }
 .pkopf { color:var(--text2); font-size:13px; }
+.vorschau:empty { display:none; }
 .vorschau { background:var(--karte2); border-radius:12px; padding:11px 14px; }
 .fehler { color:var(--minus); } .fehler:empty { display:none; }
 .fuss { display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end; margin-top:4px; } .fuss .weg { margin-right:auto; }

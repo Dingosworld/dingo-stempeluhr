@@ -274,7 +274,7 @@ class DingoStempeluhrCard extends HTMLElement {
     const titel = offen ? "Im Dienst" : heute.dienste.length ? "Feierabend" : art ? art[0] : "Nicht im Dienst";
     const seit = offen && `${tag.tag === r.heute ? "" : `${datum(tag.tag).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" })} `}${uhr(offen.start)}`;
     const zeile = offen ? `Seit ${seit}${tag.pause ? ` · ${dauer(tag.pause)} Pause` : ""}`
-      : heute.dienste.length ? `Heute ${dauer(heute.arbeit)} Std.` : art ? "Schönen Tag" : "Heute noch nichts gestempelt";
+      : heute.dienste.length ? `Heute ${dauer(heute.arbeit)} Std.` : art ? (heute.abwesenheit.auto ? heute.abwesenheit.notiz : "Schönen Tag") : "Heute noch nichts gestempelt";
     const jahr = Number(r.heute.slice(0, 4)), w = r.woche(r.heute), m = r.monat(r.heute), j = r.jahr(jahr), rest = r.urlaubsjahr(jahr).rest;
     const jobs = this._jobs, laeuft = (p) => this._daten.dienste.some((d) => d.profil === p.id && d.ende == null);
     const gruppen = personen(jobs), mehrere = gruppen.length > 1;

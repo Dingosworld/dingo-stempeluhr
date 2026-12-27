@@ -16,6 +16,10 @@ from uuid import uuid4
 ARTEN = ("urlaub", "krank", "feiertag")
 ART_NAMEN = {"urlaub": "Urlaub", "krank": "Krankheit", "feiertag": "Feiertag"}
 MAX_DIENST = 48 * 3600
+# Bundesländer für die gesetzlichen Feiertage, berechnet in frontend/feiertage.js
+LAENDER = frozenset(
+    "BW BY BY-M BY-A BE BB HB HH HE MV NI NW RP SL SN SN-F ST SH TH TH-F".split()
+)
 
 
 class StempelFehler(ValueError):
@@ -364,6 +368,9 @@ class Buch:
             ende = _tag(ende, "Job endet am")
             if ende < min(regelungen):
                 raise StempelFehler("Der Job endet vor seinem Beginn.")
+        land = daten.get("feiertage", (alt or {}).get("feiertage")) or None
+        if land is not None and (not isinstance(land, str) or land not in LAENDER):
+            raise StempelFehler("Dieses Bundesland gibt es nicht.")
         neu = {
             "id": alt["id"] if alt else uuid4().hex,
             "besitzer": alt["besitzer"] if alt else benutzer,
@@ -372,6 +379,10 @@ class Buch:
             "geteilt": bool(daten.get("geteilt")),
             # Fehlt die Angabe (ältere Sicherung oder Seite), bleibt es wie bisher.
             "trinkgeld": bool(daten.get("trinkgeld", (alt or {}).get("trinkgeld", True))),
+            "feiertage": land,
+            "feiertag_plus": bool(
+                daten.get("feiertag_plus", (alt or {}).get("feiertag_plus", True))
+            ),
             "start_saldo": _ganz(daten.get("start_saldo", 0), "Startsaldo", -600_000, 600_000),
             "ende": ende,
             "regelungen": [regelungen[ab] for ab in sorted(regelungen)],

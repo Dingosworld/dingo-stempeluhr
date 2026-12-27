@@ -40,6 +40,8 @@ try {
     let n = null; const k = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { n = this.download; };
     ue.sicht = "monat"; ue.zeichnen(); act(ue, "pdf").click(); pruef("PDF-Frage", titel(ue) === "PDF speichern", titel(ue));
     ue.dlg.querySelector('[data-arg="ohne"]').click(); await warte(); pruef("PDF für den Monat wird gespeichert", !ue.dlg.open && n?.endsWith("ohne Trinkgeld.pdf"), n);
+    act(ue, "blaettern", "-1").click(); act(ue, "pdf").click(); ue.dlg.querySelector('[data-arg="mit"]').click(); await warte();
+    pruef("Zurückblättern, dann PDF: der gewählte Monat", n?.endsWith(`${datum(ue.bezug).toLocaleDateString("de-DE", { month: "long", year: "numeric" })}.pdf`), n);
     act(ba, "pdf", "alles").click(); ba.dlg.querySelector('[data-arg="mit"]').click(); await warte(); pruef("Alles als PDF im Backend", n?.endsWith("Gesamt.pdf"), n);
     act(ba, "excel", "alles").click(); ba.dlg.querySelector('[data-arg="mit"]').click(); await warte(); pruef("Alles als Excel geht weiter", n?.endsWith("Gesamt.xlsx"), n);
     HTMLAnchorElement.prototype.click = k;
@@ -49,6 +51,14 @@ try {
   pruef("Urlaub eintragen auf der Karte", b.sicht().abwesenheiten.length === 1 && !ur.dlg.open && b.sicht().abwesenheiten[0].profil === j1);
   act(ba, "dienst-neu").click(); pruef("Nachtragen", titel(ba) === "Dienst nachtragen", titel(ba)); ba.dlg.close();
   for (const [a, soll] of [["zurueck", "Sicherung wiederherstellen"], ["regel-neu", "Neue Regelung"], ["anspruch", "Urlaubstage pro Jahr"], ["job-neu", "Neuer Job"]]) { act(ba, a).click(); pruef(`Backend: ${soll}`, titel(ba) === soll, titel(ba)); ba.dlg.close(); }
+  { // Gesetzliche Feiertage: Bundesland im Job wählen
+    pruef("Ohne Bundesland: Hinweis auf der Urlaubsseite", ur.shadowRoot.textContent.includes("Wähle einmal dein Bundesland"));
+    act(ur, "job-edit").click(); const g = ur.dlg.querySelector("form").elements; pruef("Anfangs nicht automatisch", g.land.value === "" && g.plus.checked);
+    g.land.value = "BY"; g.land.dispatchEvent(new Event("input", { bubbles: true })); ur.dlg.querySelector("form").requestSubmit(); await warte();
+    pruef("Bundesland gespeichert", b.sicht().profile.find((x) => x.id === j1).feiertage === "BY" && !ur.dlg.open);
+    pruef("Feiertage stehen auf der Urlaubsseite", ["Neujahr", "Fronleichnam", "Allerheiligen", "2. Weihnachtstag"].every((x) => ur.shadowRoot.textContent.includes(x)) && !ur.shadowRoot.textContent.includes("Reformationstag"));
+    act(ur, "tag", `${heute.slice(0, 4)}-05-01`).click(); pruef("Feiertag antippen zeigt den Tag", ur.dlg.open); ur.dlg.close();
+  }
   // Trinkgeld im Job abschalten: der Dienst von gestern hat 5,00 €
   const p1 = await neu("dingo-stempeluhr-panel"), sicht = (t, s = "monat") => { p1.tab = t; p1.sicht = s; p1.zeichnen(); return p1.shadowRoot.querySelector(".huelle").innerText; };
   const alles = () => [sicht("uhr"), sicht("uebersicht", "woche"), sicht("uebersicht"), sicht("uebersicht", "jahr"), sicht("backend"), st.shadowRoot.textContent.replace(/<style>.*<\/style>/s, "")].map((t) => /trinkgeld/i.test(t.replace("ohne Trinkgeld", "")));

@@ -17,7 +17,8 @@ Ein Tipp beim Kommen, ein Tipp beim Gehen. Die Pause zieht die Stempeluhr selbst
 - ⏱️ **Stempeln mit einem Tipp**, auf der eigenen Seite oder direkt auf dem Dashboard. Auch mehrmals am Tag (Teildienst) und über Mitternacht
 - ☕ **Pausen automatisch:** 15 Minuten ab 4 Stunden, 30 Minuten nach 6, 45 Minuten nach 9. Jede Grenze ist änderbar, auch die Pause eines einzelnen Dienstes
 - 📈 **Überstunden und Minusstunden** pro Tag, Woche, Monat und Jahr, dazu ein laufendes Stundenkonto
-- 🌴 **Urlaub** von bis, auch halbe Tage, mit Anspruch und Resturlaub. Dazu Krankheit und Feiertage
+- 🌴 **Urlaub** von bis, auch halbe Tage, mit Anspruch und Resturlaub. Dazu Krankheit
+- 🎉 **Gesetzliche Feiertage** für jedes Bundesland und jedes Jahr, ganz von selbst
 - 🔄 **Wechselnde freie Tage** für Gastronomie und Schichtdienst, mit Samstag und Sonntag als normalen Arbeitstagen
 - 💶 **Trinkgeld und Notiz** nach dem Ausstempeln, beides freiwillig. Trinkgeld lässt sich pro Job ganz abschalten
 - 👥 **Mehrere Jobs und mehrere Personen**, jeder Job mit eigenen Regeln
@@ -193,7 +194,10 @@ An einem Wandtablet mit eigenem Benutzer erscheinen nur Jobs, die du für alle f
 - „Ab 4 Stunden“ gilt schon bei genau 4:00, „nach 6 Stunden“ erst ab 6:01.
 - Bei festen Arbeitstagen verteilt sich das Soll gleichmäßig auf diese Tage. Nur sie kosten Urlaubstage.
 - Der heutige Tag zählt in den Überstunden erst, wenn du ausgestempelt hast.
-- **Feiertage trägst du selbst ein**, sie werden nicht automatisch erkannt. Feiertag und Krankheit gehen vor Urlaub, dieser Urlaubstag bleibt dir also.
+- **Gesetzliche Feiertage** zählen von selbst, sobald du beim Job dein Bundesland gewählt hast (Backend, Job ändern). Sie werden berechnet, auch die beweglichen wie Ostern, und gelten rückwirkend ab Jobbeginn. Der Dialog zeigt vorher, wie sich dein Stundenkonto dadurch ändert. Ohne Bundesland bleibt alles wie bisher.
+- **Regionale Feiertage:** Für Mariä Himmelfahrt in Bayern, Augsburg und Fronleichnam in Teilen von Sachsen und Thüringen gibt es eigene Einträge in der Liste. Beschließt ein Land einen neuen Feiertag, braucht es ein Update. Bis dahin trägst du ihn selbst ein.
+- **Arbeit am Feiertag** zählt zusätzlich zur Gutschrift als Plus. Das lässt sich im Job abschalten, dann zählen die gearbeiteten Stunden, mindestens aber dein Tagessoll.
+- **Eigene Feiertage**, zum Beispiel einen halben Tag an Heiligabend, trägst du unter Urlaub ein. Sie gehen vor. Feiertag und Krankheit gehen vor Urlaub, dieser Urlaubstag bleibt dir also.
 
 Die voreingestellten Pausen sind nur ein Vorschlag. Was für dich gilt, steht in deinem Vertrag und im Gesetz. Die Stempeluhr ist für deinen eigenen Überblick gedacht und ersetzt keine Zeiterfassung des Arbeitgebers.
 
@@ -243,6 +247,7 @@ Dafür brauchst du Internet, weil Python hier im Browser läuft (Pyodide).
 - Several jobs and several people, private per Home Assistant user unless shared
 - A reminder after 10 hours in case you forgot to clock out, and every entry can be edited later
 - Four dashboard cards (clock, overview, vacation, back end), so it also works without the sidebar
+- German public holidays for every federal state, calculated automatically
 - PDF and Excel export, broken down by month, with or without tips (tips can be switched off per job), and a backup file you can restore
 
 **Install:** use the button above, or add `https://github.com/Dingosworld/dingo-stempeluhr` as a custom repository (type: integration) in HACS or the Marketplace. Install it, restart Home Assistant, then add “Dingo Stempeluhr” under **Settings → Devices & services**. Reload the page once.

@@ -3,6 +3,7 @@ import {
   arbeiteNoch, montag, personen, personKey, plusMonate, plusTage, saldoText, tagVon, tage, tageJeWoche, urlaubMinuten, vergessen, zahl,
 } from "./calc.js";
 import { CSS } from "./styles.js";
+import { LAENDER, feiertage } from "./feiertage.js";
 import { allesVonBis, excel, sicherung, speichern } from "./export.js";
 import { pdf } from "./pdf.js";
 
@@ -232,7 +233,7 @@ export class StempeluhrPanel extends HTMLElement {
     for (const t of tage(p.von, p.bis)) {
       const d = r.tag(t), leer = !d.dienste.length && !d.gutschrift && !d.urlaub;
       const zeiten = d.dienste.map((x) => esc(spanne(x))).join("<br>");
-      const art = d.art && (d.art !== "urlaub" || d.urlaub) ? ARTEN[d.art] + (d.abwesenheit.halb ? " (halber Tag)" : "") : "";
+      const art = d.art && (d.art !== "urlaub" || d.urlaub) ? (d.abwesenheit.auto ? d.abwesenheit.notiz : ARTEN[d.art]) + (d.abwesenheit.halb ? " (halber Tag)" : "") : "";
       const unten = [d.pause && `Pause ${dauer(d.pause)}`, d.trinkgeld && `Trinkgeld ${geld(d.trinkgeld)}`].filter(Boolean).join(", ");
       html += `<tr data-act="tag" data-arg="${t}" class="${t === r.heute ? "heute" : ""} ${leer ? "frei" : ""}"><td><button class="link" data-act="tag" data-arg="${t}">${wtKurz(t).replace(".", "")} ${kurz(t)}</button></td>
         <td class="l">${[zeiten, art].filter(Boolean).join("<br>")}${unten ? `<small class="schmal">${unten}</small>` : ""}</td>
@@ -283,7 +284,11 @@ export class StempeluhrPanel extends HTMLElement {
       <div class="karte liste">${liste.map((a) => {
         const zusatz = [a.halb && "halbe Tage", a.jeder_tag && a.art === "urlaub" && "jeder Kalendertag zählt", esc(a.notiz)].filter(Boolean).join(", ");
         return `<button class="zeile" data-act="abw" data-arg="${a.id}"><span class="mitte">${zeitraum(a)}<small>${ARTEN[a.art]}${zusatz ? `, ${zusatz}` : ""}</small></span><span class="re">${a.art === "urlaub" ? tageText(this.abwUmfang(a).urlaub) : `${dauer(this.abwUmfang(a).gutschrift)} Std.`}</span></button>`;
-      }).join("") || `<p class="leer">Für ${j} ist noch nichts eingetragen.</p>`}</div>`;
+      }).join("") || `<p class="leer">Für ${j} ist noch nichts eingetragen.</p>`}</div>
+      <div class="abschnitt"><h2>Gesetzliche Feiertage ${j}</h2><button class="knopf re" data-act="job-edit" data-arg="${this.profil.id}">${this.profil.feiertage ? "Ändern" : "Bundesland wählen"}</button></div>
+      ${this.profil.feiertage ? `<p class="neben" style="margin-bottom:12px">${LAENDER[this.profil.feiertage]}. Sie zählen von selbst, du musst nichts eintragen.</p>
+      <div class="karte liste">${[...feiertage(this.profil.feiertage, j)].map(([t, name]) => { const d = r.tag(t); return `<button class="zeile" data-act="tag" data-arg="${t}"><span class="mitte">${name}<small>${lang(t)}</small></span><span class="re">${d.abwesenheit?.auto && d.gutschrift ? `${dauer(d.gutschrift)} Std.` : ""}</span></button>`; }).join("")}</div>`
+        : '<p class="neben">Wähle einmal dein Bundesland, dann zählen die Feiertage jedes Jahr von selbst.</p>'}`;
   }
 
   /** Was ein (auch noch nicht gespeicherter) Eintrag bringt, inklusive Vorrang von Feiertag und Krankheit. */
@@ -312,7 +317,7 @@ export class StempeluhrPanel extends HTMLElement {
             <button class="zeile" data-act="anspruch"><span class="mitte">${tageText(p.urlaub.tage)} pro Jahr<small>Gilt für alle Jahre ohne eigenen Eintrag</small></span><span class="re">Ändern</span></button>
             ${[...new Set([String(jahr), String(jahr + 1), ...Object.keys(p.urlaub.jahre)])].sort().reverse().map((k) => { const e = p.urlaub.jahre[k]; return `<button class="zeile" data-act="anspruch" data-arg="${k}"><span class="mitte">${k}<small>${tageText(e?.tage ?? p.urlaub.tage)}${e?.uebertrag ? `, dazu ${tageText(e.uebertrag)} aus dem Vorjahr` : ""}</small></span><span class="re">Ändern</span></button>`; }).join("")}</div></section>
           <section class="karte"><div class="abschnitt" style="margin:0 0 6px"><h2>Personen und Jobs</h2><button class="knopf re" data-act="job-neu">${icon("plus")}Neuer Job</button></div>
-            <div class="liste">${personen(this.jobs).flatMap((g) => g.jobs).map((x) => `<button class="zeile" data-act="job-edit" data-arg="${x.id}"><span class="mitte">${esc(x.name)}<small>${[esc(x.person), x.geteilt ? "für alle Benutzer sichtbar" : "nur für dich sichtbar", !mitTrinkgeld(x) && "ohne Trinkgeld", x.start_saldo && `Startsaldo ${saldoText(x.start_saldo)}`, x.ende && `endet am ${voll(x.ende)}`].filter(Boolean).join(", ")}</small></span><span class="re">Ändern</span></button>`).join("")}</div></section>
+            <div class="liste">${personen(this.jobs).flatMap((g) => g.jobs).map((x) => `<button class="zeile" data-act="job-edit" data-arg="${x.id}"><span class="mitte">${esc(x.name)}<small>${[esc(x.person), x.geteilt ? "für alle Benutzer sichtbar" : "nur für dich sichtbar", !mitTrinkgeld(x) && "ohne Trinkgeld", x.feiertage && `Feiertage ${LAENDER[x.feiertage]}`, x.start_saldo && `Startsaldo ${saldoText(x.start_saldo)}`, x.ende && `endet am ${voll(x.ende)}`].filter(Boolean).join(", ")}</small></span><span class="re">Ändern</span></button>`).join("")}</div></section>
           <section class="karte"><h2>Export und Sicherung</h2>
             <p class="neben">Excel und PDF enthalten eine Übersicht und jeden Monat einzeln, für ${esc(p.name)}${p.person ? ` (${esc(p.person)})` : ""}. Einen einzelnen Monat, zum Beispiel für den Chef, speicherst du unter Übersicht.</p>
             <div class="fuss" style="justify-content:flex-start;margin-top:12px"><button class="knopf" data-act="excel" data-arg="alles">${icon("laden")}Alles als Excel</button><button class="knopf" data-act="pdf" data-arg="alles">${icon("laden")}Alles als PDF</button></div>
@@ -458,7 +463,7 @@ export class StempeluhrPanel extends HTMLElement {
     const d = this.r.tag(t), a = d.abwesenheit;
     this.dialog({
       titel: lang(t), zu: "Schließen",
-      html: `<div class="liste">${this.dienstZeilen(d)}${a ? `<button type="button" class="zeile" data-act="abw" data-arg="${a.id}"><span class="mitte">${ARTEN[a.art]}<small>${zeitraum(a)}</small></span><span class="re">${dauer(d.gutschrift)} Std.</span></button>` : ""}${!d.dienste.length && !a ? '<p class="leer">Nichts eingetragen.</p>' : ""}</div>
+      html: `<div class="liste">${this.dienstZeilen(d)}${a?.auto ? `<div class="zeile"><span class="mitte">${a.notiz}<small>Gesetzlicher Feiertag</small></span><span class="re">${dauer(d.gutschrift)} Std.</span></div>` : a ? `<button type="button" class="zeile" data-act="abw" data-arg="${a.id}"><span class="mitte">${ARTEN[a.art]}<small>${zeitraum(a)}</small></span><span class="re">${dauer(d.gutschrift)} Std.</span></button>` : ""}${!d.dienste.length && !a ? '<p class="leer">Nichts eingetragen.</p>' : ""}</div>
         ${d.soll || d.ist ? `<p class="vorschau">${dauer(d.ist)} Std. bei ${dauer(d.soll)} Std. Soll${d.zaehlt ? `, ${saldo(d.saldo)}` : ""}${d.trinkgeld ? `<br>Trinkgeld ${geld(d.trinkgeld)}` : ""}</p>` : ""}
         <div class="fuss" style="justify-content:flex-start">${t <= this.r.heute ? `<button type="button" class="knopf" data-act="dienst-neu" data-arg="${t}">${icon("plus")}Dienst</button>` : ""}<button type="button" class="knopf" data-act="abw-neu" data-arg="${t}">${icon("plus")}Urlaub oder Krank</button></div>`,
     });
@@ -667,14 +672,23 @@ export class StempeluhrPanel extends HTMLElement {
         <p class="hilfe">Startsaldo: Über- oder Minusstunden, die du schon mitbringst, zum Beispiel 12:30 oder -4.</p>
         <label class="haken"><input type="checkbox" name="trinkgeld"${!p || mitTrinkgeld(p) ? " checked" : ""}>Trinkgeld erfassen</label>
         <p class="hilfe">Ohne Haken wird in diesem Job nirgends nach Trinkgeld gefragt und keins angezeigt.${p ? " Schon eingetragene Beträge bleiben gespeichert." : ""}</p>
+        <label>Gesetzliche Feiertage<select name="land"><option value="">Nicht automatisch</option>${Object.entries(LAENDER).map(([k, n]) => `<option value="${k}"${k === (p || this.profil)?.feiertage ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+        <p class="hilfe">Sie werden für jedes Jahr berechnet. Fällt einer auf einen Arbeitstag, bekommst du die Stunden gutgeschrieben.</p>
+        <label class="haken"><input type="checkbox" name="plus"${p?.feiertag_plus === false ? "" : " checked"}>Arbeit am Feiertag zählt zusätzlich als Plus</label>
+        <p class="hilfe">Ohne Haken zählen an einem Feiertag nur deine gearbeiteten Stunden, mindestens aber dein Tagessoll.</p>
+        ${p ? '<p class="vorschau"></p>' : ""}
         ${eigen ? `<label class="haken"><input type="checkbox" name="geteilt"${p?.geteilt ? " checked" : ""}>Für alle Benutzer in Home Assistant sichtbar und änderbar</label>` : ""}`,
       ok: p ? "Speichern" : "Job anlegen",
-      eingabe: p ? null : (f) => {
+      eingabe: p ? (f) => {
+        // Rückwirkend: zeigen, was sich am Stundenkonto ändert, bevor gespeichert wird.
+        const vor = new Rechner(this.daten, p).konto(), nach = new Rechner(this.daten, { ...p, feiertage: f.land.value || null, feiertag_plus: f.plus.checked }).konto();
+        this.dlg.querySelector(".vorschau").innerHTML = Math.round(vor) === Math.round(nach) ? "" : `Durch die Feiertage seit Jobbeginn ändert sich das Stundenkonto von ${saldo(vor)} auf ${saldo(nach)} Std.`;
+      } : (f) => {
         const std = this.autoUrlaub(f), n = leseZahl(f.utage.value);
         this.dlg.querySelector(".vorschau").textContent = std == null ? "Trag deine Stunden ein, dann siehst du, was ein Urlaubstag zählt." : `Ein Urlaubstag zählt ${dauer(std)} Std.${Number.isNaN(n) ? "" : ` ${tageText(n)} sind ${dauer(n * std)} Std.`}`;
       },
       speichern: async (f) => {
-        const basis = { name: f.name.value, person: f.person.value, start_saldo: this.pruef(leseDauer(f.saldo.value), "Startsaldo bitte als 12:30 oder -4 eingeben.") ?? 0, trinkgeld: f.trinkgeld.checked, geteilt: eigen ? f.geteilt.checked : p.geteilt };
+        const basis = { name: f.name.value, person: f.person.value, start_saldo: this.pruef(leseDauer(f.saldo.value), "Startsaldo bitte als 12:30 oder -4 eingeben.") ?? 0, trinkgeld: f.trinkgeld.checked, feiertage: f.land.value || null, feiertag_plus: f.plus.checked, geteilt: eigen ? f.geteilt.checked : p.geteilt };
         if (p) { const { eigen: _, ...alt } = structuredClone(p); await this.aktion("profil_speichern", { ...alt, ...basis, ende: f.ende.value || null }); return; }
         const { id } = await this.aktion("profil_speichern", {
           ...basis, ende: null,

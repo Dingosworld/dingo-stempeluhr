@@ -10,7 +10,7 @@ bild() { # name breite höhe maßstab adresse
 { bild karte 1240 850 1 "tests/karte.html?nur=a,b,d"; bild seite 1200 980 1 "tests/demo.html?dienst"; bild jahr 1200 1210 1 "tests/demo.html?tab=uebersicht&sicht=jahr"; } &
 { bild fragen 1240 810 1 "tests/karte.html?nur=h,g,f"; bild monat 1200 1312 1 "tests/demo.html?tab=uebersicht&sicht=monat"; bild wechselnd 700 760 1 "tests/demo.html?dialog=wechselnd"; } &
 { bild karten 1240 1180 1 "tests/demo.html?karten=uebersicht,urlaub"; } &
-{ bild backend 1200 1190 1 "tests/demo.html?tab=backend"; bild urlaub 1200 540 1 "tests/demo.html?tab=urlaub"; bild einzelkarte 500 620 2 "tests/karte.html?nur=a"; } &
+{ bild backend 1200 1190 1 "tests/demo.html?tab=backend"; bild urlaub 1200 1340 1 "tests/demo.html?tab=urlaub"; bild einzelkarte 500 620 2 "tests/karte.html?nur=a"; } &
 wait
 # Eingangsbild, setzt sich aus zwei der Bilder zusammen
 timeout -k 2 25 "$EDGE" --headless=new --disable-gpu --hide-scrollbars --user-data-dir="$(cygpath -w "$T/vorschau")" --window-size=1280,640 --force-device-scale-factor=1.5 --virtual-time-budget=4000 --screenshot="$(cygpath -wa vorschau.png)" "http://localhost:8377/docs/vorschau.html" >/dev/null 2>&1
