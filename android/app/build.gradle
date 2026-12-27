@@ -1,0 +1,38 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'de.dingosworld.stempeluhr'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'de.dingosworld.stempeluhr'
+        minSdk 26
+        targetSdk 34
+        versionCode 4
+        versionName '1.2.1'
+    }
+    signingConfigs {
+        // Schlüssel liegt nicht im Repo: -Pschluessel=/pfad/datei.jks -PschluesselPasswort=...
+        eigen {
+            if (project.hasProperty('schluessel')) {
+                storeFile file(project.schluessel)
+                storePassword project.schluesselPasswort
+                keyAlias 'stempeluhr'
+                keyPassword project.schluesselPasswort
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false // ausgeliefert wird genau der geprüfte Code
+            if (project.hasProperty('schluessel')) signingConfig signingConfigs.eigen
+        }
+    }
+    compileOptions { sourceCompatibility 17; targetCompatibility 17 }
+    testOptions { unitTests { includeAndroidResources = true } }
+}
+
+dependencies {
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+}

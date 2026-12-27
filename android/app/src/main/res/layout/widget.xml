@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_aus"
+    android:clipToOutline="true"
+    android:orientation="vertical"
+    android:padding="2dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:background="@drawable/kopf"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp">
+
+        <ImageView
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/logo" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.16"
+            android:maxLines="1"
+            android:text="STEMPELUHR"
+            android:textColor="@color/gold"
+            android:textSize="12sp" />
+
+        <ImageView
+            android:id="@+id/neu"
+            android:layout_width="40dp"
+            android:layout_height="match_parent"
+            android:contentDescription="Aktualisieren"
+            android:scaleType="center"
+            android:src="@drawable/neu" />
+
+        <TextView
+            android:id="@+id/marke"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/marke_aus"
+            android:maxLines="1"
+            android:paddingStart="10dp"
+            android:paddingTop="3dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="3dp"
+            android:text="ausgestempelt"
+            android:textColor="@color/aus"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="12dp">
+
+        <FrameLayout
+            android:id="@+id/stempeln"
+            android:layout_width="104dp"
+            android:layout_height="104dp"
+            android:background="@drawable/rund_aus">
+
+            <ImageView
+                android:id="@+id/uhr"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/uhr" />
+
+            <Chronometer
+                android:id="@+id/dauer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:fontFamily="sans-serif-light"
+                android:fontFeatureSettings="tnum"
+                android:textColor="@color/ein"
+                android:textSize="18sp"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/titel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="start"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="Nicht im Dienst"
+                android:textColor="@color/text"
+                android:textSize="19sp" />
+
+            <TextView
+                android:id="@+id/stand"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:gravity="start"
+                android:includeFontPadding="false"
+                android:letterSpacing="0.08"
+                android:maxLines="1"
+                android:text="Heute noch nichts gestempelt"
+                android:textAllCaps="true"
+                android:textColor="@color/gold"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/hinweis"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:gravity="start"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="Tippen: einstempeln"
+                android:textColor="#9A9DA4"
+                android:textSize="11.5sp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="9dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/person"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="4"
+                    android:background="@drawable/knopf_leise"
+                    android:drawableEnd="@drawable/pfeil"
+                    android:drawablePadding="6dp"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center_vertical"
+                    android:maxLines="1"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="4dp"
+                    android:text="Person"
+                    android:textColor="@color/text"
+                    android:textSize="13.5sp" />
+
+                <TextView
+                    android:id="@+id/job"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="5"
+                    android:background="@drawable/knopf_leise"
+                    android:drawableStart="@drawable/punkt_aus"
+                    android:drawableEnd="@drawable/pfeil"
+                    android:drawablePadding="6dp"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center_vertical"
+                    android:maxLines="1"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="4dp"
+                    android:text="Arbeitsplatz"
+                    android:textColor="@color/text"
+                    android:textSize="13.5sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#407F7F7F">
+    <item><shape android:shape="oval"><gradient android:type="radial" android:gradientRadius="50%p" android:startColor="#7A7FB8E6" android:centerColor="#7A7FB8E6" android:centerX="0.5" android:centerY="0.5" android:endColor="#007FB8E6" /></shape></item>
+    <item android:bottom="7dp" android:left="7dp" android:right="7dp" android:top="7dp"><shape android:shape="oval"><solid android:color="#16171A" /></shape></item>
+    <item android:bottom="7dp" android:left="7dp" android:right="7dp" android:top="7dp"><shape android:shape="oval"><gradient android:type="radial" android:gradientRadius="50%p" android:startColor="#387FB8E6" android:endColor="#007FB8E6" /><stroke android:width="3dp" android:color="@color/aus" /></shape></item>
+</ripple>

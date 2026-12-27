@@ -10,7 +10,7 @@ Ein Tipp beim Kommen, ein Tipp beim Gehen. Die Pause zieht die Stempeluhr selbst
 
 ![Die Stempeluhr als Seite am PC, davor die Karte fürs Dashboard](https://raw.githubusercontent.com/Dingosworld/dingo-stempeluhr/main/docs/vorschau.png)
 
-**Inhalt:** [Was sie kann](#was-sie-kann) · [So sieht es aus](#so-sieht-es-aus) · [Installation](#installation) · [Die ersten Schritte](#die-ersten-schritte) · [Dashboard-Karten](#dashboard-karten) · [Besonderheiten](#besonderheiten) · [So wird gerechnet](#so-wird-gerechnet) · [Export und Sicherung](#export-und-sicherung) · [Häufige Fragen](#häufige-fragen)
+**Inhalt:** [Was sie kann](#was-sie-kann) · [So sieht es aus](#so-sieht-es-aus) · [Installation](#installation) · [Die ersten Schritte](#die-ersten-schritte) · [Dashboard-Karten](#dashboard-karten) · [Android-Widget](#android-widget) · [Besonderheiten](#besonderheiten) · [So wird gerechnet](#so-wird-gerechnet) · [Export und Sicherung](#export-und-sicherung) · [Häufige Fragen](#häufige-fragen)
 
 ## Was sie kann
 
@@ -25,6 +25,7 @@ Ein Tipp beim Kommen, ein Tipp beim Gehen. Die Pause zieht die Stempeluhr selbst
 - 🔔 **Ausstempeln vergessen?** Nach 10 Stunden fragt die Uhr nach
 - ✏️ **Alles nachträglich änderbar:** Dienste nachtragen, Zeiten korrigieren, löschen
 - 🧩 **Vier Karten fürs Dashboard:** Stempeln, Übersicht, Urlaub und Backend. Damit geht alles auch ohne Seitenleiste
+- 📱 **Widget für Android:** Person und Job wählen und direkt vom Startbildschirm stempeln
 - 📄 **PDF und Excel**, jeder Monat einzeln aufgeschlüsselt, zum Beispiel für den Chef. Wahlweise mit oder ohne Trinkgeld, und eine Sicherungsdatei zum Wiedereinspielen
 
 ## So sieht es aus
@@ -138,6 +139,37 @@ type: custom:dingo-stempeluhr-card
 # show_open: false     Knopf „Öffnen“ ausblenden (nur bei der Stempelkarte)
 ```
 
+## Android-Widget
+
+Mit der kleinen App **Dingo Stempeluhr** stempelst du direkt vom Startbildschirm, ohne Home Assistant zu öffnen. Sie ist freiwillig, die Stempeluhr läuft auch ohne sie.
+
+![Das Widget eingestempelt und ausgestempelt, dazu die Auswahl des Arbeitsplatzes](https://raw.githubusercontent.com/Dingosworld/dingo-stempeluhr/main/docs/bilder/widget.png)
+
+**Das brauchst du:**
+
+- ein Handy ab Android 8
+- die eingerichtete Stempeluhr in Home Assistant (getestet mit Version 1.5.0) und mindestens einen Job
+- die Adresse von Home Assistant in deinem Heimnetz, zum Beispiel `http://homeassistant.local:8123`
+- für unterwegs zusätzlich deine Adresse von außen mit `https://`, zum Beispiel über Nabu Casa oder einen Cloudflare-Tunnel
+
+**So richtest du es ein:**
+
+1. [**dingo-stempeluhr-widget.apk** herunterladen](https://github.com/Dingosworld/dingo-stempeluhr/raw/main/android/dingo-stempeluhr-widget.apk) und auf dem Handy öffnen. Die App kommt nicht aus dem Play Store, deshalb fragt Android nach, ob du die Installation erlaubst.
+2. In der App die Adresse von Home Assistant eintragen, für unterwegs auch die zweite Adresse. Dann auf **Anmelden** tippen und dich mit deinem Benutzer von Home Assistant anmelden.
+3. Auf **Widget auf den Startbildschirm** tippen.
+4. Auf dem Widget Person und Arbeitsplatz wählen. Der runde Knopf stempelt ein und aus.
+
+**Gut zu wissen:**
+
+- Nach dem Ausstempeln fragt die App nach Trinkgeld und Notiz, wie auf der Karte. Nach 10 Stunden fragt sie vor dem Ausstempeln, wann du aufgehört hast.
+- Du siehst nur deine eigenen Jobs und die, die für alle Benutzer freigegeben sind.
+- Du kannst mehrere Widgets ablegen, jedes merkt sich seine eigene Auswahl. Höher gezogen sieht es aus wie die Karte.
+- Die Zeit im Knopf läuft seit dem Einstempeln, ohne Abzug der Pause. Gerechnet wird weiterhin in der Stempeluhr.
+- Hast du woanders gestempelt, zeigt das Widget das nach etwa 15 Minuten oder später, mit dem Kreispfeil sofort. Ein veralteter Stand stempelt nicht falsch, dann kommt eine Meldung.
+- Ohne `https://` verbindet sich die App nur mit Adressen im Heimnetz oder über Tailscale. Selbst ausgestellte Zertifikate gehen nicht.
+- Die App spricht nur mit deinem Home Assistant. Dein Passwort speichert sie nicht, nur die Anmeldung. Die kannst du jederzeit in deinem Profil in Home Assistant unter **Sicherheit** wieder löschen.
+- Neue Versionen installierst du von Hand über die alte. Der Code liegt im Ordner [android](android).
+
 ## Besonderheiten
 
 ### Wechselnde freie Tage
@@ -247,6 +279,7 @@ Dafür brauchst du Internet, weil Python hier im Browser läuft (Pyodide).
 - Several jobs and several people, private per Home Assistant user unless shared
 - A reminder after 10 hours in case you forgot to clock out, and every entry can be edited later
 - Four dashboard cards (clock, overview, vacation, back end), so it also works without the sidebar
+- An optional Android home screen widget: pick person and job, clock in and out ([download the APK](https://github.com/Dingosworld/dingo-stempeluhr/raw/main/android/dingo-stempeluhr-widget.apk), enter your Home Assistant URL and sign in)
 - German public holidays for every federal state, calculated automatically
 - PDF and Excel export, broken down by month, with or without tips (tips can be switched off per job), and a backup file you can restore
 
