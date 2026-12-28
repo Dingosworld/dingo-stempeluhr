@@ -50,4 +50,8 @@ wo = load_workbook("/woche.xlsx", data_only=True)
 ist("Excel: Woche ist ein Blatt mit 7 Tagen", (wo.sheetnames, zeilen(wo.active)[9][0], zeilen(wo.active)[9][tg]), (["2026 KW 14"], "Summe", 30.25))
 j = load_workbook("/jahr.xlsx").sheetnames
 ist("Excel: Jahr ohne leere Monate", (j[0], j[-1], len(j)), ("Übersicht", "April 2026", 6 - int(SOLL["start"][5:7])))
+f = load_workbook("/frei.xlsx").active
+farbe = {z[0].value.day: {c.fill.fgColor.rgb if c.fill.fill_type else None for c in z} for z in f.iter_rows(min_row=3, max_row=33)}
+ist("Excel: Feiertage gelb, Wochenenden blau, sonst keine Farbe", farbe, {t: {"FFFFF2C7" if t in (1, 14, 16, 25) else "FFDEEBF7" if t in (2, 3, 9, 10, 17, 23, 24, 30, 31) else None} for t in range(1, 32)})
+ist("Excel: Formate in farbigen Zeilen bleiben", [f.cell(3, c).number_format for c in (1, 6, 8)], [m0.number_format for m0 in (f.cell(6, 1), f.cell(6, 6), f.cell(6, 8))])
 "\n".join(aus)

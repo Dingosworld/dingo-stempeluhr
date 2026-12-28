@@ -1,5 +1,5 @@
 // Excel-Datei (.xlsx) und Sicherungsdatei erzeugen, ohne fremde Bibliotheken.
-import { datum, iso, monatsErster, monatsLetzter, plusMonate, tage } from "./calc.js";
+import { datum, iso, monatsErster, monatsLetzter, plusMonate, tage, wochentag } from "./calc.js";
 
 // ---------- ZIP (unkomprimiert), mehr braucht eine .xlsx nicht ----------
 const TAB = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });
@@ -31,32 +31,33 @@ function zip(dateien) {
 }
 
 // ---------- Tabellenblätter ----------
-// Zelle: Text, null oder [Wert, Format]. Formate siehe FORMATE, "*" am Ende = fett.
+// Zelle: Text, null oder [Wert, Format]. Formate siehe FORMATE, "*" am Ende = fett. Eine Zeile mit `grund` ist durchgehend farbig.
 const FORMATE = ["text", "datum", "std", "saldo", "geld", "tage"];
 const NUMFMT = { datum: 14, std: 2, saldo: 164, geld: 165, tage: 166 };
 const xml = (s) => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const spalte = (i) => String.fromCharCode(65 + i);
 const seriell = (s) => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d) / 86400000 + 25569; };
-const KOPF = FORMATE.length * 2;
+const KOPF = FORMATE.length * 2, GRUND = { wochenende: "FFDEEBF7", feiertag: "FFFFF2C7" };
 
 const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="3"><numFmt numFmtId="164" formatCode="[Color10]+0.00;[Red]-0.00;0.00"/><numFmt numFmtId="165" formatCode="#,##0.00\\ &quot;€&quot;"/><numFmt numFmtId="166" formatCode="0.0"/></numFmts>
 <fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>
-<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3DFB4"/><bgColor indexed="64"/></patternFill></fill></fills>
+<fills count="${3 + Object.keys(GRUND).length}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3DFB4"/><bgColor indexed="64"/></patternFill></fill>${Object.values(GRUND).map((f) => `<fill><patternFill patternType="solid"><fgColor rgb="${f}"/><bgColor indexed="64"/></patternFill></fill>`).join("")}</fills>
 <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="${KOPF + 1}">${[0, 1].map((f) => FORMATE.map((n) => `<xf numFmtId="${NUMFMT[n] || 0}" fontId="${f}" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>`).join("")).join("")}<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs>
+<cellXfs count="${KOPF + 1 + Object.keys(GRUND).length * FORMATE.length}">${[0, 1].map((f) => FORMATE.map((n) => `<xf numFmtId="${NUMFMT[n] || 0}" fontId="${f}" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>`).join("")).join("")}<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>${Object.keys(GRUND).map((_, i) => FORMATE.map((n) => `<xf numFmtId="${NUMFMT[n] || 0}" fontId="0" fillId="${3 + i}" borderId="0" xfId="0" applyNumberFormat="1" applyFill="1"/>`).join("")).join("")}</cellXfs>
 <cellStyles count="1"><cellStyle name="Standard" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
 
 /** Ein Blatt: Zeilen aus Zellen, `kopf` ist die Nummer der farbigen Kopfzeile. Druckt auf eine Seite. */
 function blatt({ breiten, zeilen, kopf, quer }) {
-  const zelle = (z, r, c) => {
-    if (z == null) return "";
+  const zelle = (z, r, c, grund) => {
+    const farbe = grund ? KOPF + 1 + Object.keys(GRUND).indexOf(grund) * FORMATE.length : 0;
+    if (z == null) return farbe ? `<c r="${spalte(c)}${r}" s="${farbe}"/>` : "";
     const [wert, art, formel] = Array.isArray(z) ? z : [z, "text"], fett = art.endsWith("*");
-    const s = r === kopf ? KOPF : FORMATE.indexOf(fett ? art.slice(0, -1) : art) + (fett ? FORMATE.length : 0), ref = `${spalte(c)}${r}`;
+    const s = r === kopf ? KOPF : farbe + FORMATE.indexOf(fett ? art.slice(0, -1) : art) + (fett ? FORMATE.length : 0), ref = `${spalte(c)}${r}`;
     if (typeof wert === "string") return `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xml(wert)}</t></is></c>`;
     return `<c r="${ref}" s="${s}">${formel ? `<f>${formel}</f>` : ""}<v>${wert}</v></c>`;
   };
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="${kopf}" topLeftCell="A${kopf + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
-<cols>${breiten.map((b, i) => `<col min="${i + 1}" max="${i + 1}" width="${b}" customWidth="1"/>`).join("")}</cols><sheetData>${zeilen.map((z, i) => `<row r="${i + 1}">${z.map((x, c) => zelle(x, i + 1, c)).join("")}</row>`).join("")}</sheetData><printOptions gridLines="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${quer ? "landscape" : "portrait"}" fitToWidth="1" fitToHeight="1"/></worksheet>`;
+<cols>${breiten.map((b, i) => `<col min="${i + 1}" max="${i + 1}" width="${b}" customWidth="1"/>`).join("")}</cols><sheetData>${zeilen.map((z, i) => `<row r="${i + 1}">${z.map((x, c) => zelle(x, i + 1, c, z.grund)).join("")}</row>`).join("")}</sheetData><printOptions gridLines="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${quer ? "landscape" : "portrait"}" fitToWidth="1" fitToHeight="1"/></worksheet>`;
 }
 
 /** Summenzeile unter den Zeilen von..bis. `arten` nennt je Spalte das Format, leere Spalten bleiben leer. */
@@ -95,6 +96,9 @@ export function allesVonBis(r) {
   return [von, bis];
 }
 
+/** Farbe eines Tages in Excel und PDF: Feiertag vor Wochenende, sonst keine. d ist Rechner.tag(t). */
+export const tagesfarbe = (t, d) => (d.art === "feiertag" ? "feiertag" : wochentag(t) > 4 ? "wochenende" : null);
+
 /** Erste Tage aller Monate im Zeitraum. Monate ganz ohne Daten (vor dem Jobbeginn, in der Zukunft) fehlen, außer es bliebe keiner übrig. */
 export function monateMitDaten(r, von, bis) {
   const [ab, ende] = allesVonBis(r), monate = [];
@@ -113,9 +117,9 @@ function tageblatt(r, von, bis, name, trinkgeld) {
   for (const t of tage(von, bis)) {
     const d = r.tag(t), art = d.art && (d.art !== "urlaub" || d.urlaub) ? ARTEN[d.art] + (d.abwesenheit.halb ? " (halb)" : "") : null;
     const z = d.zaehlt && (d.ist || d.soll || d.dienste.length); // freie und künftige Tage bleiben leer
-    zeilen.push([[seriell(t), "datum"], text(t, { weekday: "short" }).replace(".", ""), d.dienste.map((x) => `${uhr(x.start)}-${x.ende == null ? "läuft" : uhr(x.ende)}`).join(", ") || null, art,
+    zeilen.push(Object.assign([[seriell(t), "datum"], text(t, { weekday: "short" }).replace(".", ""), d.dienste.map((x) => `${uhr(x.start)}-${x.ende == null ? "läuft" : uhr(x.ende)}`).join(", ") || null, art,
       z && d.pause ? std(d.pause) : null, z ? std(d.ist) : null, z ? std(d.soll) : null, z ? std(d.saldo, "saldo") : null,
-      ...tg(d.trinkgeld ? [d.trinkgeld / 100, "geld"] : null), [...d.dienste.map((x) => x.notiz), d.abwesenheit?.notiz].filter(Boolean).join("; ") || null]);
+      ...tg(d.trinkgeld ? [d.trinkgeld / 100, "geld"] : null), [...d.dienste.map((x) => x.notiz), d.abwesenheit?.notiz].filter(Boolean).join("; ") || null], { grund: tagesfarbe(t, d) }));
   }
   const letzte = zeilen.length, summe = letzte + 1;
   zeilen.push(summenzeile("Summe", zeilen, 3, letzte, arten), []);

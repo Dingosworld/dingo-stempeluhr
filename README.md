@@ -237,6 +237,7 @@ Die voreingestellten Pausen sind nur ein Vorschlag. Was für dich gilt, steht in
 
 - **Excel:** in der Übersicht für den gezeigten Zeitraum, im Backend für alles. Jeder Monat steht auf einem eigenen Blatt, vom 1. bis zum letzten Tag, darunter Summen und Plus- oder Minusstunden. Bei mehreren Monaten liegt vorn eine Übersicht. Beim Speichern wählst du „Mit Trinkgeld“ oder „Ohne Trinkgeld“. Zum Ansehen: [Beispiel mit Trinkgeld](docs/Beispiel-Export.xlsx) und [ohne](docs/Beispiel-Export%20ohne%20Trinkgeld.xlsx).
 - **PDF:** dieselben Angaben zum Ausdrucken oder Weitergeben, jeder Monat auf einer eigenen Seite im Format A4, oben rechts das Logo in Schwarz-Weiß. Für den Chef öffnest du die Übersicht, wählst **Monat** und tippst auf **PDF**. Für ein ganzes Jahr oder alles kommt vorn eine Übersicht dazu. Notizen stehen mit drin. Zum Ansehen: [Beispiel-PDF](docs/Beispiel-Export.pdf). Emojis fallen im PDF weg, und Schriften wie Kyrillisch oder Arabisch gehen dort nicht.
+- **Farben in Excel und PDF:** Wochenenden sind hellblau, Feiertage gelb hinterlegt. Gesetzliche Feiertage erscheinen, sobald beim Job das Bundesland gewählt ist.
 - **Stunden im PDF** stehen als Stunden und Minuten, zum Beispiel 7:30.
 - **Stunden in Excel** sind Dezimalzahlen, damit Excel damit rechnen kann: 7,50 bedeutet 7 Stunden 30 Minuten.
 - **Sicherungsdatei:** im Backend speichern und dort wieder einspielen. Gibt es einen Job schon, ersetzt ihn der Stand aus der Datei.
@@ -281,7 +282,7 @@ Dafür brauchst du Internet, weil Python hier im Browser läuft (Pyodide).
 - Four dashboard cards (clock, overview, vacation, back end), so it also works without the sidebar
 - An optional Android home screen widget: pick person and job, clock in and out ([download the APK](https://github.com/Dingosworld/dingo-stempeluhr/raw/main/android/dingo-stempeluhr-widget.apk), enter your Home Assistant URL and sign in)
 - German public holidays for every federal state, calculated automatically
-- PDF and Excel export, broken down by month, with or without tips (tips can be switched off per job), and a backup file you can restore
+- PDF and Excel export, broken down by month, weekends and public holidays highlighted, with or without tips (tips can be switched off per job), and a backup file you can restore
 
 **Install:** use the button above, or add `https://github.com/Dingosworld/dingo-stempeluhr` as a custom repository (type: integration) in HACS or the Marketplace. Install it, restart Home Assistant, then add “Dingo Stempeluhr” under **Settings → Devices & services**. Reload the page once.
 

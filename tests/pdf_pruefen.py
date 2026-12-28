@@ -23,5 +23,7 @@ ist("PDF: Woche ist eine Seite mit 7 Tagen", (len(w), len(re.findall(r"(?:Mo|Di|
 x = lies("lang")
 ist("PDF: lange Notizen laufen auf weitere Seiten, kein Tag fehlt", (len(x) > 1, "(Fortsetzung)" in x[1], len(re.findall(r"(?:Mo|Di|Mi|Do|Fr|Sa|So) \d\d\.03\.", "\n".join(x)))), (True, True, 31))
 ist("PDF: Klammern, Umlaute und fremde Zeichen", all(t in x[0] for t in ("(a\\b)", "Straße", "Lukasz", "5 €")), True)
-ist("PDF: Logo auf jeder Seite, in Graustufen", [[(b.image.mode, b.image.size) for b in s.images] for s in PdfReader("/alles.pdf").pages], [[("L", (360, 360))]] * 3)
+inhalt = lambda name: [s.get_contents().get_data().decode("latin1") for s in PdfReader(f"/{name}.pdf").pages]
+ist("PDF: Logo auf jeder Seite, gezeichnet statt als Bild", [(len(s.images), " f* Q" in t) for s, t in zip(PdfReader("/alles.pdf").pages, inhalt("alles"))], [(0, True)] * 3)
+ist("PDF: Wochenenden und Feiertage farbig", [(t.count("0.87 0.92 0.97 rg"), t.count("1 0.95 0.78 rg")) for t in inhalt("frei")], [(9, 4)])
 "\n".join(aus)

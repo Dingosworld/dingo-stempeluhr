@@ -1,7 +1,7 @@
 // PDF zum Ausdrucken und Weitergeben, ohne fremde Bibliotheken. Aufbau wie die Excel-Datei: jeder Monat auf eigener Seite.
-import { dauer, geld, monatsLetzter, saldoText, tage, wochentag, zahl } from "./calc.js";
-import { LOGO_DATEN, LOGO_GROESSE } from "./pdf-logo.js";
-import { ARTEN, monateMitDaten, tagText, text, uhr } from "./export.js";
+import { dauer, geld, monatsLetzter, saldoText, tage, zahl } from "./calc.js";
+import { LOGO } from "./pdf-logo.js";
+import { ARTEN, monateMitDaten, tagText, tagesfarbe, text, uhr } from "./export.js";
 
 // ---------- Schrift: Helvetica steckt in jedem PDF-Programm, nur die Breiten (1/1000) muss man kennen ----------
 const BREITEN = [
@@ -55,14 +55,14 @@ function umbruch(s, max, gr, fett) {
 
 // ---------- Seiten, A4 hoch, Maße in Punkt, y zählt von oben ----------
 const B = 595.28, H = 841.89, RAND = 36, UNTEN = H - 46;
-const TINTE = "0.13 0.14 0.16", GRAU = "0.42 0.44 0.48", GOLD = "0.95 0.87 0.71", LINIE = "0.85 0.86 0.88", PLUS = "0.05 0.45 0.25", MINUS = "0.75 0.15 0.1";
+const TINTE = "0.13 0.14 0.16", GRAU = "0.42 0.44 0.48", GOLD = "0.95 0.87 0.71", FARBE = { wochenende: "0.87 0.92 0.97", feiertag: "1 0.95 0.78" }, LINIE = "0.85 0.86 0.88", PLUS = "0.05 0.45 0.25", MINUS = "0.75 0.15 0.1";
 const n = (x) => x.toFixed(2);
 
 class Papier {
   constructor() { this.seiten = []; this.neu(); }
   neu() { this.seiten.push([]); this.y = RAND; }
   flaeche(x, y, b, h, farbe) { this.seiten.at(-1).push(`${farbe} rg ${n(x)} ${n(H - y - h)} ${n(b)} ${n(h)} re f`); }
-  logo(x, y, g) { this.seiten.at(-1).push(`q ${n(g)} 0 0 ${n(g)} ${n(x)} ${n(H - y - g)} cm /L Do Q`); }
+  logo(x, y, g) { this.seiten.at(-1).push(`q 0 g ${g / 1000} 0 0 ${g / 1000} ${n(x)} ${n(H - y - g)} cm ${LOGO} Q`); }
   /** y ist die Grundlinie. `rechts`: x ist die rechte Kante. */
   schreibe(s, x, y, { gr = 8, fett = false, farbe = TINTE, rechts = false, max = 0, roh = false } = {}) {
     let t = roh ? s : latin(s);
@@ -80,15 +80,13 @@ class Papier {
     });
     const hex = [..."\ufeff" + titel].flatMap((z) => z.split("")).map((c) => c.charCodeAt(0).toString(16).padStart(4, "0")).join("");
     const schrift = (name) => `<</Type/Font/Subtype/Type1/BaseFont/${name}/Encoding/WinAnsiEncoding>>`;
-    const logo = atob(LOGO_DATEN);
     const objekte = [
       "<</Type/Catalog/Pages 2 0 R/Lang(de-DE)/ViewerPreferences<</DisplayDocTitle true>>>>",
-      `<</Type/Pages/Count ${this.seiten.length}/Kids[${this.seiten.map((_, i) => `${7 + 2 * i} 0 R`).join(" ")}]>>`,
+      `<</Type/Pages/Count ${this.seiten.length}/Kids[${this.seiten.map((_, i) => `${6 + 2 * i} 0 R`).join(" ")}]>>`,
       schrift("Helvetica"), schrift("Helvetica-Bold"), `<</Title<${hex}>/Creator(Dingo Stempeluhr)>>`,
-      `<</Type/XObject/Subtype/Image/Width ${LOGO_GROESSE}/Height ${LOGO_GROESSE}/ColorSpace/DeviceGray/BitsPerComponent 4/Interpolate true/Filter/FlateDecode/Length ${logo.length}>>stream\n${logo}\nendstream`,
       ...this.seiten.flatMap((s, i) => {
         const inhalt = s.join("\n");
-        return [`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${B} ${H}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>/XObject<</L 6 0 R>>>>/Contents ${8 + 2 * i} 0 R>>`, `<</Length ${inhalt.length}>>stream\n${inhalt}\nendstream`];
+        return [`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${B} ${H}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${7 + 2 * i} 0 R>>`, `<</Length ${inhalt.length}>>stream\n${inhalt}\nendstream`];
       }),
     ];
     let pdf = "%PDF-1.4\n%\xe2\xe3\xcf\xd3\n";
@@ -154,7 +152,7 @@ function tagebuch(p, r, von, bis, titel, trinkgeld) {
     const d = r.tag(t), art = d.art && (d.art !== "urlaub" || d.urlaub) ? ARTEN[d.art] + (d.abwesenheit.halb ? " (halb)" : "") : null;
     const z = d.zaehlt && (d.ist || d.soll || d.dienste.length); // freie und künftige Tage bleiben leer
     return {
-      grund: wochentag(t) > 4 ? "0.96 0.965 0.97" : null,
+      grund: FARBE[tagesfarbe(t, d)],
       zellen: [`${text(t, { weekday: "short" }).replace(".", "")} ${text(t, { day: "2-digit", month: "2-digit" })}`,
         d.dienste.map((x) => `${uhr(x.start)}–${x.ende == null ? "läuft" : uhr(x.ende)}`).join(", ") || null, art,
         z && d.pause ? dauer(d.pause) : null, z ? dauer(d.ist) : null, z ? dauer(d.soll) : null, z ? saldoZelle(d.saldo) : null,
