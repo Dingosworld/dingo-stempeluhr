@@ -168,7 +168,7 @@ Mit der kleinen App **Dingo Stempeluhr** stempelst du direkt vom Startbildschirm
 - Hast du woanders gestempelt, zeigt das Widget das nach etwa 15 Minuten oder später, mit dem Kreispfeil sofort. Ein veralteter Stand stempelt nicht falsch, dann kommt eine Meldung.
 - Ohne `https://` verbindet sich die App nur mit Adressen im Heimnetz oder über Tailscale. Selbst ausgestellte Zertifikate gehen nicht.
 - Die App spricht nur mit deinem Home Assistant. Dein Passwort speichert sie nicht, nur die Anmeldung. Die kannst du jederzeit in deinem Profil in Home Assistant unter **Sicherheit** wieder löschen.
-- Neue Versionen installierst du von Hand über die alte. Der Code liegt im Ordner [android](android).
+- Neue Versionen installierst du von Hand über die alte. Der Code liegt im Ordner [android](https://github.com/Dingosworld/dingo-stempeluhr/tree/main/android).
 
 ## Besonderheiten
 
@@ -235,8 +235,8 @@ Die voreingestellten Pausen sind nur ein Vorschlag. Was für dich gilt, steht in
 
 ## Export und Sicherung
 
-- **Excel:** in der Übersicht für den gezeigten Zeitraum, im Backend für alles. Jeder Monat steht auf einem eigenen Blatt, vom 1. bis zum letzten Tag, darunter Summen und Plus- oder Minusstunden. Bei mehreren Monaten liegt vorn eine Übersicht. Beim Speichern wählst du „Mit Trinkgeld“ oder „Ohne Trinkgeld“. Zum Ansehen: [Beispiel mit Trinkgeld](docs/Beispiel-Export.xlsx) und [ohne](docs/Beispiel-Export%20ohne%20Trinkgeld.xlsx).
-- **PDF:** dieselben Angaben zum Ausdrucken oder Weitergeben, jeder Monat auf einer eigenen Seite im Format A4, oben rechts das Logo in Schwarz-Weiß. Für den Chef öffnest du die Übersicht, wählst **Monat** und tippst auf **PDF**. Für ein ganzes Jahr oder alles kommt vorn eine Übersicht dazu. Notizen stehen mit drin. Zum Ansehen: [Beispiel-PDF](docs/Beispiel-Export.pdf). Emojis fallen im PDF weg, und Schriften wie Kyrillisch oder Arabisch gehen dort nicht.
+- **Excel:** in der Übersicht für den gezeigten Zeitraum, im Backend für alles. Jeder Monat steht auf einem eigenen Blatt, vom 1. bis zum letzten Tag, darunter Summen und Plus- oder Minusstunden. Bei mehreren Monaten liegt vorn eine Übersicht. Beim Speichern wählst du „Mit Trinkgeld“ oder „Ohne Trinkgeld“. Zum Herunterladen: [Beispiel mit Trinkgeld](https://github.com/Dingosworld/dingo-stempeluhr/raw/main/docs/Beispiel-Export.xlsx) und [ohne](https://github.com/Dingosworld/dingo-stempeluhr/raw/main/docs/Beispiel-Export%20ohne%20Trinkgeld.xlsx).
+- **PDF:** dieselben Angaben zum Ausdrucken oder Weitergeben, jeder Monat auf einer eigenen Seite im Format A4, oben rechts das Logo in Schwarz-Weiß. Für den Chef öffnest du die Übersicht, wählst **Monat** und tippst auf **PDF**. Für ein ganzes Jahr oder alles kommt vorn eine Übersicht dazu. Notizen stehen mit drin. Zum Herunterladen: [Beispiel-PDF](https://github.com/Dingosworld/dingo-stempeluhr/raw/main/docs/Beispiel-Export.pdf). Emojis fallen im PDF weg, und Schriften wie Kyrillisch oder Arabisch gehen dort nicht.
 - **Farben in Excel und PDF:** Wochenenden sind hellblau, Feiertage gelb hinterlegt. Gesetzliche Feiertage erscheinen, sobald beim Job das Bundesland gewählt ist.
 - **Stunden im PDF** stehen als Stunden und Minuten, zum Beispiel 7:30.
 - **Stunden in Excel** sind Dezimalzahlen, damit Excel damit rechnen kann: 7,50 bedeutet 7 Stunden 30 Minuten.
@@ -290,4 +290,4 @@ All data stays in your Home Assistant.
 
 ## Lizenz
 
-[MIT](LICENSE)
+[MIT](https://github.com/Dingosworld/dingo-stempeluhr/blob/main/LICENSE)
