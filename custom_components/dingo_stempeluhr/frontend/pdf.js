@@ -152,7 +152,7 @@ function tagebuch(p, r, von, bis, titel, trinkgeld) {
     const d = r.tag(t), art = d.art && (d.art !== "urlaub" || d.urlaub) ? ARTEN[d.art] + (d.abwesenheit.halb ? " (halb)" : "") : null;
     const z = d.zaehlt && (d.ist || d.soll || d.dienste.length); // freie und künftige Tage bleiben leer
     return {
-      grund: FARBE[tagesfarbe(t, d)],
+      grund: FARBE[tagesfarbe(r, t, d)],
       zellen: [`${text(t, { weekday: "short" }).replace(".", "")} ${text(t, { day: "2-digit", month: "2-digit" })}`,
         d.dienste.map((x) => `${uhr(x.start)}–${x.ende == null ? "läuft" : uhr(x.ende)}`).join(", ") || null, art,
         z && d.pause ? dauer(d.pause) : null, z ? dauer(d.ist) : null, z ? dauer(d.soll) : null, z ? saldoZelle(d.saldo) : null,

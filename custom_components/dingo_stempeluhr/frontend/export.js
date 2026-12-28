@@ -1,5 +1,6 @@
 // Excel-Datei (.xlsx) und Sicherungsdatei erzeugen, ohne fremde Bibliotheken.
 import { datum, iso, monatsErster, monatsLetzter, plusMonate, tage, wochentag } from "./calc.js";
+import { istFeiertag } from "./feiertage.js";
 
 // ---------- ZIP (unkomprimiert), mehr braucht eine .xlsx nicht ----------
 const TAB = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });
@@ -96,8 +97,8 @@ export function allesVonBis(r) {
   return [von, bis];
 }
 
-/** Farbe eines Tages in Excel und PDF: Feiertag vor Wochenende, sonst keine. d ist Rechner.tag(t). */
-export const tagesfarbe = (t, d) => (d.art === "feiertag" ? "feiertag" : wochentag(t) > 4 ? "wochenende" : null);
+/** Farbe eines Tages in Excel und PDF: Feiertag vor Wochenende, sonst keine. Gilt auch vor dem Jobbeginn. d ist Rechner.tag(t). */
+export const tagesfarbe = (r, t, d) => (d.art === "feiertag" || istFeiertag(r.profil.feiertage, t) ? "feiertag" : wochentag(t) > 4 ? "wochenende" : null);
 
 /** Erste Tage aller Monate im Zeitraum. Monate ganz ohne Daten (vor dem Jobbeginn, in der Zukunft) fehlen, außer es bliebe keiner übrig. */
 export function monateMitDaten(r, von, bis) {
@@ -119,7 +120,7 @@ function tageblatt(r, von, bis, name, trinkgeld) {
     const z = d.zaehlt && (d.ist || d.soll || d.dienste.length); // freie und künftige Tage bleiben leer
     zeilen.push(Object.assign([[seriell(t), "datum"], text(t, { weekday: "short" }).replace(".", ""), d.dienste.map((x) => `${uhr(x.start)}-${x.ende == null ? "läuft" : uhr(x.ende)}`).join(", ") || null, art,
       z && d.pause ? std(d.pause) : null, z ? std(d.ist) : null, z ? std(d.soll) : null, z ? std(d.saldo, "saldo") : null,
-      ...tg(d.trinkgeld ? [d.trinkgeld / 100, "geld"] : null), [...d.dienste.map((x) => x.notiz), d.abwesenheit?.notiz].filter(Boolean).join("; ") || null], { grund: tagesfarbe(t, d) }));
+      ...tg(d.trinkgeld ? [d.trinkgeld / 100, "geld"] : null), [...d.dienste.map((x) => x.notiz), d.abwesenheit?.notiz].filter(Boolean).join("; ") || null], { grund: tagesfarbe(r, t, d) }));
   }
   const letzte = zeilen.length, summe = letzte + 1;
   zeilen.push(summenzeile("Summe", zeilen, 3, letzte, arten), []);

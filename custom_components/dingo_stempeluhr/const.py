@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "dingo_stempeluhr"
-VERSION = "1.5.1"
+VERSION = "1.5.2"
 
 PANEL_PFAD = "stempeluhr"
 PANEL_ELEMENT = "dingo-stempeluhr-panel"

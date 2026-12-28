@@ -20,6 +20,9 @@ export function ostern(jahr) {
 
 const fertig = new Map();
 
+/** Feiertag im Bundesland. Ohne Bundesland zählt nur, was überall frei ist. */
+export const istFeiertag = (land, t) => (LAENDER[land] ? [land] : Object.keys(LAENDER)).every((l) => feiertage(l, Number(t.slice(0, 4))).has(t));
+
 /** Alle Feiertage eines Jahres: Map von JJJJ-MM-TT auf den Namen, nach Datum sortiert. */
 export function feiertage(land, jahr) {
   if (!LAENDER[land]) return new Map();
