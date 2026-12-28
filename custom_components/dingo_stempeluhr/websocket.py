@@ -15,7 +15,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .buch import Buch, StempelFehler
-from .const import DOMAIN
+from .const import DOMAIN, VERSION
 
 
 class Zentrale:
@@ -63,7 +63,9 @@ def ws_abonnieren(
     def senden() -> None:
         if zentrale.buch is not None:
             connection.send_message(
-                websocket_api.event_message(msg["id"], zentrale.buch.sicht(benutzer))
+                websocket_api.event_message(
+                    msg["id"], {**zentrale.buch.sicht(benutzer), "version": VERSION}
+                )
             )
 
     connection.subscriptions[msg["id"]] = zentrale.anmelden(senden)

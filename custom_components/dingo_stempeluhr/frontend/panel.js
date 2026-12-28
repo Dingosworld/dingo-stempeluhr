@@ -323,6 +323,7 @@ export class StempeluhrPanel extends HTMLElement {
             <div class="fuss" style="justify-content:flex-start;margin-top:12px"><button class="knopf" data-act="excel" data-arg="alles">${icon("laden")}Alles als Excel</button><button class="knopf" data-act="pdf" data-arg="alles">${icon("laden")}Alles als PDF</button></div>
             <p class="neben" style="margin-top:18px">Die Sicherungsdatei enthält alle deine Jobs und lässt sich hier wieder einspielen. Zusätzlich stecken alle Zeiten in jeder Sicherung von Home Assistant.</p>
             <div class="fuss" style="justify-content:flex-start;margin-top:12px"><button class="knopf" data-act="sichern">${icon("laden")}Sicherung speichern</button><button class="knopf" data-act="zurueck">Wiederherstellen</button></div></section>
+          ${this.daten.version ? `<p class="neben version" style="text-align:center">Dingo Stempeluhr, Version ${esc(this.daten.version)}</p>` : ""}
         </div></div>`;
   }
 

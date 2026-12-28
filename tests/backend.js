@@ -9,6 +9,7 @@ export async function backend() {
 import sys, json
 sys.path.insert(0, "/teil")
 from buch import Buch, StempelFehler
+from const import VERSION
 buch = Buch()
 def aktion(benutzer, name, daten, jetzt):
     try:
@@ -25,10 +26,11 @@ def sicht(benutzer): return json.dumps(buch.sicht(benutzer))
     return e.ok;
   };
   const sicht = (b = "ich") => JSON.parse(py.globals.get("sicht")(b));
+  const version = py.globals.get("VERSION");
   const hass = {
     user: { id: "ich", name: "Alex" },
     callWS: async (m) => aktion(m.aktion, m.daten),
-    connection: { subscribeMessage: async (cb) => { const h = () => cb(sicht()); hoerer.add(h); h(); return () => hoerer.delete(h); } },
+    connection: { subscribeMessage: async (cb) => { const h = () => cb({ ...sicht(), version }); hoerer.add(h); h(); return () => hoerer.delete(h); } },
   };
-  return { py, aktion, sicht, hass };
+  return { py, aktion, sicht, hass, version };
 }

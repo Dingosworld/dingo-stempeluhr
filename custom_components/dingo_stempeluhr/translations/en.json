@@ -6,5 +6,18 @@
         "description": "Add the time clock to the sidebar. Jobs, hours and breaks are set up there."
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Dingo Stempeluhr",
+        "data": {
+          "seitenleiste": "Show in sidebar"
+        },
+        "data_description": {
+          "seitenleiste": "Off: the entry disappears for all users. The cards and their open button keep working."
+        }
+      }
+    }
   }
 }

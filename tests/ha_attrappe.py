@@ -19,12 +19,18 @@ class ConfigFlow:
     def __init_subclass__(cls, domain=None): cls.domain = domain
     def async_create_entry(self, **k): return k
     def async_show_form(self, **k): return k
+class OptionsFlow(ConfigFlow): pass
+class Eintrag:
+    entry_id = "e1"
+    def __init__(self): self.options = {}; self.hoerer = []; self.ende = []
+    def add_update_listener(self, f): self.hoerer.append(f); return lambda: self.hoerer.remove(f)
+    def async_on_unload(self, f): self.ende.append(f)
 async def reg_panel(hass, **k): panels[k["frontend_url_path"]] = k
 def befehl(schema):
     def d(f): f.typ = list(schema.values())[0]; return f
     return d
 
-modul("voluptuous", Required=lambda x: x)
+modul("voluptuous", Required=lambda x, **k: x, Schema=lambda d: d)
 modul("homeassistant"); modul("homeassistant.components"); modul("homeassistant.helpers"); modul("homeassistant.util")
 modul("homeassistant.components.frontend", async_remove_panel=lambda h, p: panels.pop(p),
       add_extra_js_url=lambda h, u: karten.add(u), remove_extra_js_url=lambda h, u: karten.discard(u))
@@ -32,7 +38,7 @@ modul("homeassistant.components.panel_custom", async_register_panel=reg_panel)
 modul("homeassistant.components.http", StaticPathConfig=lambda *a: a)
 modul("homeassistant.components.websocket_api", ActiveConnection=object, websocket_command=befehl, async_response=lambda f: f,
       event_message=lambda i, p: {"id": i, "event": p}, async_register_command=lambda h, f: befehle.__setitem__(f.typ, f))
-modul("homeassistant.config_entries", ConfigEntry=object, ConfigFlow=ConfigFlow, ConfigFlowResult=dict)
+modul("homeassistant.config_entries", ConfigEntry=object, ConfigFlow=ConfigFlow, ConfigFlowResult=dict, OptionsFlow=OptionsFlow)
 modul("homeassistant.core", HomeAssistant=object, callback=lambda f: f)
 modul("homeassistant.helpers.config_validation", config_entry_only_config_schema=lambda d: None)
 modul("homeassistant.helpers.storage", Store=Store)
@@ -59,11 +65,13 @@ await ds.async_setup(hass, {})
 v, fremd = Verbindung("ich"), Verbindung("anderer")
 befehle["dingo_stempeluhr/abonnieren"](hass, v, {"id": 1})
 ist("Vor dem Laden keine Daten", len(v.post), 1)
-await ds.async_setup_entry(hass, None)
-ist("Seite registriert", panels["stempeluhr"]["module_url"], "/dingo_stempeluhr/1.5.2/panel.js")
-ist("Karte wird geladen", karten, {"/dingo_stempeluhr/1.5.2/card.js"})
+eintrag = Eintrag()
+await ds.async_setup_entry(hass, eintrag)
+ist("Seite registriert", panels["stempeluhr"]["module_url"], "/dingo_stempeluhr/1.6.0/panel.js")
+ist("Karte wird geladen", karten, {"/dingo_stempeluhr/1.6.0/card.js"})
 ist("Logo erreichbar", os.path.basename(pfade[1][1]), "icon.png")
 ist("Nach dem Laden Daten", v.post[-1]["event"]["profile"], [])
+ist("Version wird mitgeschickt", v.post[-1]["event"]["version"], "1.6.0")
 befehle["dingo_stempeluhr/abonnieren"](hass, fremd, {"id": 1})
 tu = lambda i, a, d: befehle["dingo_stempeluhr/aktion"](hass, v, {"id": i, "aktion": a, "daten": d})
 profil = {"name": "Bar", "regelungen": [{"ab": "2026-01-01", "basis": "woche", "minuten": 2400, "tage": [0], "pausen_modus": "dienst", "pausen": []}], "urlaub": {"tage": 28, "jahre": {}}}
@@ -79,8 +87,23 @@ await ds.async_unload_entry(hass, None)
 ist("Seite und Karte entfernt", (panels, karten), ({}, set()))
 await tu(5, "ausstempeln", {"profil": pid})
 ist("Entladen: Fehler statt Absturz", "nicht geladen" in v.post[-1]["fehler"], True)
-await ds.async_setup_entry(hass, None)
+await ds.async_setup_entry(hass, eintrag)
 ist("Nach Neustart noch da", len(v.post[-1]["event"]["dienste"]), 1)
+ist("Ohne Einstellung in der Seitenleiste", panels["stempeluhr"]["sidebar_title"], "Stempeluhr")
+async def neu_laden(i):
+    await ds.async_unload_entry(hass, eintrag)
+    while eintrag.ende: eintrag.ende.pop()()
+    await ds.async_setup_entry(hass, eintrag)
+hass.config_entries = types.SimpleNamespace(async_reload=neu_laden)
+while len(eintrag.ende) > 1: eintrag.ende.pop(0)()
+o = flow.DingoStempeluhrConfigFlow.async_get_options_flow(eintrag); o.config_entry = eintrag
+ist("Einstellung: Formular", (await o.async_step_init())["data_schema"], {"seitenleiste": bool})
+for an in (False, True):
+    eintrag.options = (await o.async_step_init({"seitenleiste": an}))["data"]
+    await eintrag.hoerer[0](hass, eintrag)
+    p = panels["stempeluhr"]
+    ist(f"Seitenleiste {an}: Eintrag", p["sidebar_title"], "Stempeluhr" if an else None)
+    ist(f"Seitenleiste {an}: Seite, Karte und Daten da", (p["module_url"][-8:], len(karten), len(v.post[-1]["event"]["dienste"]), len(eintrag.hoerer)), ("panel.js", 1, 1, 1))
 f = flow.DingoStempeluhrConfigFlow()
 ist("Einrichtung", ((await f.async_step_user())["step_id"], (await f.async_step_user({}))["title"]), ("user", "Dingo Stempeluhr"))
 "\n".join(aus)

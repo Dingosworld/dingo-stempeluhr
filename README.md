@@ -91,7 +91,7 @@ Du brauchst Home Assistant ab Version 2025.1. Getestet ist die Stempeluhr mit 20
 4. **Einstellungen → Geräte & Dienste → Integration hinzufügen** und „Dingo Stempeluhr“ auswählen.
 5. Die Seite im Browser mit Strg+F5 neu laden. In der Companion-App die App einmal ganz schließen und neu öffnen.
 
-Danach steht **Stempeluhr** in der Seitenleiste.
+Danach steht **Stempeluhr** in der Seitenleiste. Den Eintrag kannst du [ausblenden](#seitenleiste-ausblenden).
 
 <details>
 <summary>Der Knopf klappt nicht? So geht es von Hand</summary>
@@ -138,6 +138,10 @@ type: custom:dingo-stempeluhr-card
 # show_logo: true      Icon im Kopf zeigen
 # show_open: false     Knopf „Öffnen“ ausblenden (nur bei der Stempelkarte)
 ```
+
+### Seitenleiste ausblenden
+
+Nutzt du nur die Karten, schaltest du den Eintrag ab: **Einstellungen → Geräte & Dienste → Dingo Stempeluhr → Konfigurieren** (Zahnrad), dort **In der Seitenleiste anzeigen** ausschalten. Das gilt sofort und für alle Benutzer. Der Knopf **Öffnen** auf der Stempelkarte führt weiterhin zur ganzen Seite.
 
 ## Android-Widget
 
@@ -245,6 +249,8 @@ Die voreingestellten Pausen sind nur ein Vorschlag. Was für dich gilt, steht in
 
 ## Häufige Fragen
 
+**Welche Version habe ich?** Sie steht im Backend ganz unten.
+
 **Die Karte fehlt oder zeigt einen Fehler.** Lade die Seite mit Strg+F5 neu oder schließe die App einmal ganz.
 
 **Wo liegen meine Daten?** In deinem Home Assistant, in der Datei `/config/.storage/dingo_stempeluhr`. Nichts davon geht ins Internet.
@@ -279,7 +285,7 @@ Dafür brauchst du Internet, weil Python hier im Browser läuft (Pyodide).
 - Optional tip and note after each shift
 - Several jobs and several people, private per Home Assistant user unless shared
 - A reminder after 10 hours in case you forgot to clock out, and every entry can be edited later
-- Four dashboard cards (clock, overview, vacation, back end), so it also works without the sidebar
+- Four dashboard cards (clock, overview, vacation, back end), so it also works without the sidebar (the sidebar entry can be switched off in the integration options)
 - An optional Android home screen widget: pick person and job, clock in and out ([download the APK](https://github.com/Dingosworld/dingo-stempeluhr/raw/main/android/dingo-stempeluhr-widget.apk), enter your Home Assistant URL and sign in)
 - German public holidays for every federal state, calculated automatically
 - PDF and Excel export, broken down by month, weekends and public holidays highlighted, with or without tips (tips can be switched off per job), and a backup file you can restore

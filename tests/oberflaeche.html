@@ -60,6 +60,7 @@ try {
     act(ur, "tag", `${heute.slice(0, 4)}-05-01`).click(); pruef("Feiertag antippen zeigt den Tag", ur.dlg.open); ur.dlg.close();
   }
   // Trinkgeld im Job abschalten: der Dienst von gestern hat 5,00 €
+  pruef("Backend zeigt die Version", /Version \d+\.\d+\.\d+$/.test(ba.shadowRoot.querySelector(".version")?.textContent) && ba.shadowRoot.querySelector(".version").textContent.endsWith(b.version));
   const p1 = await neu("dingo-stempeluhr-panel"), sicht = (t, s = "monat") => { p1.tab = t; p1.sicht = s; p1.zeichnen(); return p1.shadowRoot.querySelector(".huelle").innerText; };
   const alles = () => [sicht("uhr"), sicht("uebersicht", "woche"), sicht("uebersicht"), sicht("uebersicht", "jahr"), sicht("backend"), st.shadowRoot.textContent.replace(/<style>.*<\/style>/s, "")].map((t) => /trinkgeld/i.test(t.replace("ohne Trinkgeld", "")));
   const vorher = alles(); pruef("Mit Trinkgeld: überall zu sehen", vorher.slice(0, 5).every(Boolean), vorher);
