@@ -310,7 +310,7 @@ class DingoStempeluhrCard extends HTMLElement {
         ${wahl}
         <div class="werte">${[["Woche", w], ["Monat", m], ["Jahr", j]].map(([n, p]) => `<div><span>${n}</span><b>${dauer(p.ist)}</b><em class="${klasse(p.saldo)}">${saldoText(p.saldo)}</em></div>`).join("")}</div>
         <div class="wnote">Oben Stunden, darunter Über- oder Minusstunden</div>
-        <div class="foot"><span class="ostate">Resturlaub ${zahl(rest)} ${rest === 1 ? "Tag" : "Tage"}${m.trinkgeld ? `<br>Trinkgeld im Monat ${geld(m.trinkgeld)}` : ""}</span>${seite}</div>
+        <div class="foot"><span class="ostate">Arbeitstage ${jahr}: ${j.gestempelt}<br>Resturlaub ${zahl(rest)} ${rest === 1 ? "Tag" : "Tage"}${m.trinkgeld ? `<br>Trinkgeld im Monat ${geld(m.trinkgeld)}` : ""}</span>${seite}</div>
         ${tag.dienste.length ? `<div class="all"><button class="toggle" data-a="liste" aria-expanded="${this._offen}"><ha-icon icon="mdi:chevron-${this._offen ? "up" : "down"}"></ha-icon>${tag.tag === r.heute ? "Dienste heute" : "Laufender Dienst"} (${tag.dienste.length})</button>${this._offen ? `<div class="list">${liste}</div>` : ""}</div>` : ""}
       </div>`);
   }

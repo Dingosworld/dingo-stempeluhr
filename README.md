@@ -17,6 +17,7 @@ Ein Tipp beim Kommen, ein Tipp beim Gehen. Die Pause zieht die Stempeluhr selbst
 - ⏱️ **Stempeln mit einem Tipp**, auf der eigenen Seite oder direkt auf dem Dashboard. Auch mehrmals am Tag (Teildienst) und über Mitternacht
 - ☕ **Pausen automatisch:** 15 Minuten ab 4 Stunden, 30 Minuten nach 6, 45 Minuten nach 9. Jede Grenze ist änderbar, auch die Pause eines einzelnen Dienstes
 - 📈 **Überstunden und Minusstunden** pro Tag, Woche, Monat und Jahr, dazu ein laufendes Stundenkonto
+- 📅 **Arbeitstage im Jahr:** an wie vielen Tagen du eingestempelt warst
 - 🌴 **Urlaub** von bis, auch halbe Tage, mit Anspruch und Resturlaub. Dazu Krankheit
 - 🎉 **Gesetzliche Feiertage** für jedes Bundesland und jedes Jahr, ganz von selbst
 - 🔄 **Wechselnde freie Tage** für Gastronomie und Schichtdienst, mit Samstag und Sonntag als normalen Arbeitstagen

@@ -210,13 +210,14 @@ export class Rechner {
   }
 
   periode(von, bis) {
-    const p = { von, bis, arbeit: 0, gutschrift: 0, pause: 0, soll: 0, sollGanz: 0, trinkgeld: 0, urlaub: 0, arbeitstage: 0, laeuft: false };
+    const p = { von, bis, arbeit: 0, gutschrift: 0, pause: 0, soll: 0, sollGanz: 0, trinkgeld: 0, urlaub: 0, arbeitstage: 0, gestempelt: 0, laeuft: false };
     for (const t of tage(von, bis)) {
       const d = this.tag(t);
       p.sollGanz += d.soll;
       p.trinkgeld += d.trinkgeld;
       p.urlaub += d.urlaub;
       if (d.laeuft) p.laeuft = true;
+      if (d.dienste.length && t <= this.heute) p.gestempelt++; // Tage mit Stempelung, auch der laufende
       if (!d.zaehlt) continue;
       p.arbeit += d.arbeit; p.gutschrift += d.gutschrift; p.pause += d.pause; p.soll += d.soll;
       if (d.dienste.length) p.arbeitstage++;

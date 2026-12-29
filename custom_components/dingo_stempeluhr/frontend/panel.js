@@ -172,8 +172,9 @@ export class StempeluhrPanel extends HTMLElement {
       <div class="gitter">${karte("Diese Woche", w)}${karte(monatLang(r.heute), m)}${karte(String(jahr), j)}
         <div class="karte"><h3>Stundenkonto gesamt</h3><div class="gross">${saldo(r.konto())} <small>Std.</small></div><p class="neben">Seit ${voll(r.start)}${this.profil.start_saldo ? `, inklusive Startsaldo ${saldoText(this.profil.start_saldo)}` : ""}</p></div></div>
       ${j.laeuft ? '<p class="neben">Der laufende Tag zählt hier erst, wenn du ausgestempelt hast.</p>' : ""}
-      <div class="abschnitt"><h2>${this.tg ? "Urlaub und Trinkgeld" : "Urlaub"}</h2></div>
+      <div class="abschnitt"><h2>${this.tg ? "Arbeitstage, Urlaub und Trinkgeld" : "Arbeitstage und Urlaub"}</h2></div>
       <div class="gitter">
+        <div class="karte"><h3>Arbeitstage ${jahr}</h3><div class="gross">${j.gestempelt} <small>${j.gestempelt === 1 ? "Tag" : "Tage"}</small></div><p class="neben">Tage, an denen du eingestempelt warst</p></div>
         <div class="karte"><h3>Resturlaub ${jahr}</h3><div class="gross">${zahl(u.rest)} <small>von ${zahl(u.gesamt)} ${u.gesamt === 1 ? "Tag" : "Tagen"}</small></div><p class="neben">Entspricht ${dauer(u.rest * u.minutenJeTag)} Std.</p></div>
         ${this.tg ? `<div class="karte"><h3>Trinkgeld ${monatLang(r.heute)}</h3><div class="gross">${geld(m.trinkgeld)}</div><p class="neben">Heute ${geld(h.trinkgeld)}, im Jahr ${geld(j.trinkgeld)}</p></div>` : ""}
       </div>`;
@@ -203,6 +204,7 @@ export class StempeluhrPanel extends HTMLElement {
   kennzahlen(p) {
     return `<div class="gitter">
       <div class="karte"><h3>${Math.round(p.saldo) < 0 ? "Minusstunden" : "Überstunden"}</h3><div class="gross">${saldo(p.saldo)} <small>Std.</small></div><p class="neben">Soll ${dauer(p.soll)} Std.${Math.round(p.sollGanz) !== Math.round(p.soll) ? ` bis jetzt, ${dauer(p.sollGanz)} insgesamt` : ""}</p></div>
+      ${this.sicht === "jahr" ? `<div class="karte"><h3>Arbeitstage</h3><div class="gross">${p.gestempelt} <small>${p.gestempelt === 1 ? "Tag" : "Tage"}</small></div><p class="neben">Tage, an denen du eingestempelt warst</p></div>` : ""}
       <div class="karte"><h3>Gearbeitet</h3><div class="gross">${dauer(p.arbeit)} <small>Std.</small></div><p class="neben">An ${p.arbeitstage} ${p.arbeitstage === 1 ? "Tag" : "Tagen"}, ${dauer(p.pause)} Std. Pause</p></div>
       <div class="karte"><h3>Urlaub, Krank, Feiertag</h3><div class="gross">${dauer(p.gutschrift)} <small>Std.</small></div><p class="neben">${tageText(p.urlaub)} Urlaub im Zeitraum</p></div>
       ${this.tg ? `<div class="karte"><h3>Trinkgeld</h3><div class="gross">${geld(p.trinkgeld)}</div>${p.arbeitstage && p.trinkgeld ? `<p class="neben">${geld(p.trinkgeld / p.arbeitstage)} pro Arbeitstag</p>` : ""}</div>` : ""}</div>

@@ -34,6 +34,8 @@ try {
   pruef("Fester Job bleibt", fest.profil.id === j2);
   pruef("Unbekannter Job wird erklärt", falsch.shadowRoot.textContent.includes("Den Job „Zirkus“ gibt es hier nicht"));
 
+  pruef("Arbeitstage auf der Stempelkarte", st.shadowRoot.textContent.includes(`Arbeitstage ${heute.slice(0, 4)}: ${heute.endsWith("-01-01") ? 0 : 1}`));
+  act(ue, "sicht", "jahr").click(); pruef("Arbeitstage in der Jahresübersicht", alle(ue, ".karte h3").some((h) => h.textContent === "Arbeitstage"));
   act(ue, "sicht", "jahr").click(); act(ue, "monat").click(); pruef("Jahr, dann Monat antippen", ue.sicht === "monat" && ue.tab === "uebersicht" && ue.bezug.slice(5, 7) === "01", ue.bezug);
   act(ue, "excel").click(); pruef("Excel-Frage", titel(ue) === "Excel-Datei speichern"); ue.dlg.close();
   { // PDF: Knopf, Nachfrage, gespeicherte Datei

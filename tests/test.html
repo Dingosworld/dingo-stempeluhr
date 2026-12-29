@@ -34,6 +34,7 @@ ist("Überstunden Woche 5 x 30 Min.", R(fuenf).woche(T).saldo, 150);
 ist("Fehlender Tag gibt Minus", R(fuenf.slice(1)).woche(T).saldo, 120 - 480);
 ist("Monat = Summe der Tage", (() => { const r = R(fuenf, undefined, [], "2026-04-02 12:00"), s = [...C.tage("2026-03-01", "2026-03-31")].reduce((x, t) => x + r.tag(t).saldo, 0); return s === r.monat(T).saldo; })(), true);
 ist("Jahr = Summe der Monate", (() => { const r = R(fuenf); let s = 0; for (let i = 0; i < 12; i++) s += r.monat(C.plusMonate("2026-01-01", i)).saldo; return Math.round(s) === Math.round(r.jahr(2026).saldo); })(), true);
+ist("Arbeitstage im Jahr: Teildienst einmal, laufender Tag zählt, Urlaub nicht", R([...fuenf, di(T, "18:00", "20:00"), di("2026-03-31", "08:00", null), di("2025-12-31", "08:00", "12:00")], undefined, [{ id: "u", art: "urlaub", von: "2026-03-10", bis: "2026-03-12" }]).jahr(2026).gestempelt, 6);
 ist("Startsaldo im Konto", R([], prof({ start_saldo: 90, regelungen: [reg({ ab: "2026-04-01" })] })).konto(), 90);
 ist("Vor Jobbeginn kein Soll", R([], prof({ regelungen: [reg({ ab: "2026-03-04" })] })).woche(T).soll, 1440);
 ist("Nach Jobende kein Soll", R([], prof({ ende: "2026-03-03" })).woche(T).soll, 960);
