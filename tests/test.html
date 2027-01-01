@@ -76,7 +76,7 @@ ist("Wechselnd: krank, Vertragstage voll", wo(am(0, 1, 2, 3, 4), [ab("krank", 5)
 ist("Wechselnd: Urlaub Mo bis So = 5 Tage", wo([], [ab("urlaub", 0, 6)]), [2400, 0, 5]);
 ist("Wechselnd: einzelner Samstag Urlaub", wo(am(1, 2, 3, 4), [ab("urlaub", 5)]), [2400, 0, 1]);
 ist("Wechselnd: Urlaub Fr bis So nach 4 Diensten", wo(am(0, 1, 2, 3), [ab("urlaub", 4, 6)]), [2400, 0, 1]);
-ist("Wechselnd: Feiertag am Sonntag spart Urlaubstag", wo([], [ab("urlaub", 0, 6), ab("feiertag", 6)]), [1920, 0, 4]);
+ist("Wechselnd: Feiertag am Sonntag spart Urlaubstag", wo([], [ab("urlaub", 0, 6), ab("feiertag", 6)]), [2400, 0, 4]);
 ist("Wechselnd: jeder Kalendertag zählt", wo([], [ab("urlaub", 0, 6, { jeder_tag: true })])[2], 7);
 ist("Wechselnd: halber Urlaubstag am Samstag", wo(am(1, 2, 3, 4), [ab("urlaub", 5, 5, { halb: true })]), [2400, -240, 0.5]);
 ist("Wechselnd: Start am Donnerstag", wo([], [], wp({ ab: "2026-03-05" }))[0], 1440);
@@ -124,7 +124,7 @@ const { id } = geht("profil_speichern", roh);
   ist("Feiertag frei, 4 von 5 Tagen gearbeitet: 5 Stunden Minus", fuenf(4), [1200, 1500, -300]);
   ist("Feiertag frei, aber 5 Tage gearbeitet: ausgeglichen", (() => { const w = R(["2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-04"].map((t) => di(t, "08:00", "13:00", { pause: 0 })), by({ regelungen: [reg({ minuten: 1500, je_woche: 5, pausen: [] })] }), [], spaet).woche(K); return [w.ist, w.soll, w.saldo]; })(), [1500, 1500, 0]);
   ist("Ohne Bundesland genauso", fuenf(4, { feiertage: null }), [1200, 1500, -300]);
-  ist("Feiertag in Urlaub oder Krankheit gibt kein Minus", ["urlaub", "krank"].flatMap((art) => [null, 5].map((je_woche) => R([], by({ regelungen: [reg({ je_woche })] }), [{ id: "u", art, von: "2026-03-30", bis: "2026-04-05" }], spaet).woche(K).saldo)), [0, 0, 0, 0]);
+  ist("Ganze Woche Urlaub oder krank mit Feiertag gibt die vollen Stunden", ["urlaub", "krank"].flatMap((art) => [null, 5].map((je_woche) => R([], by({ regelungen: [reg({ je_woche })] }), [{ id: "u", art, von: "2026-03-30", bis: "2026-04-05" }], spaet).woche(K)).map((w) => [w.ist, w.soll, w.saldo])), Array(4).fill([2400, 2400, 0]));
   ist("Osterurlaub kostet am Feiertag keinen Urlaubstag", R([], by(), [{ id: "u", art: "urlaub", von: "2026-04-01", bis: "2026-04-07" }], spaet).periode("2026-04-01", "2026-04-07").urlaub, 3);
   ist("Eigener Feiertag geht vor", R([], by(), [{ id: "f", art: "feiertag", von: K, bis: K }], spaet).tag(K).abwesenheit.id, "f");
   ist("Vor Jobbeginn und nach Jobende nichts", [e(R([], by({ regelungen: [reg({ ab: "2026-04-07" })] }), [], spaet)), e(R([], by({ ende: "2026-04-02" }), [], spaet))], [[null, 0, 0, 0], [null, 0, 0, 0]]);

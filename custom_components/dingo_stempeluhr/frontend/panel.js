@@ -289,7 +289,7 @@ export class StempeluhrPanel extends HTMLElement {
       }).join("") || `<p class="leer">Für ${j} ist noch nichts eingetragen.</p>`}</div>
       <div class="abschnitt"><h2>Gesetzliche Feiertage ${j}</h2><button class="knopf re" data-act="job-edit" data-arg="${this.profil.id}">${this.profil.feiertage ? "Ändern" : "Bundesland wählen"}</button></div>
       ${this.profil.feiertage ? `<p class="neben" style="margin-bottom:12px">${LAENDER[this.profil.feiertage]}. Sie zählen von selbst, du musst nichts eintragen.</p>
-      <div class="karte liste">${[...feiertage(this.profil.feiertage, j)].map(([t, name]) => { const d = r.tag(t); return `<button class="zeile" data-act="tag" data-arg="${t}"><span class="mitte">${name}<small>${lang(t)}</small></span><span class="re">${d.abwesenheit?.auto && !d.dienste.length ? "frei" : ""}</span></button>`; }).join("")}</div>`
+      <div class="karte liste">${[...feiertage(this.profil.feiertage, j)].map(([t, name]) => { const d = r.tag(t); return `<button class="zeile" data-act="tag" data-arg="${t}"><span class="mitte">${name}<small>${lang(t)}</small></span><span class="re">${d.abwesenheit?.auto && !d.dienste.length ? (d.gutschrift ? `${dauer(d.gutschrift)} Std.` : "frei") : ""}</span></button>`; }).join("")}</div>`
         : '<p class="neben">Wähle einmal dein Bundesland, dann zählen die Feiertage jedes Jahr von selbst.</p>'}`;
   }
 
@@ -466,7 +466,7 @@ export class StempeluhrPanel extends HTMLElement {
     const d = this.r.tag(t), a = d.abwesenheit;
     this.dialog({
       titel: lang(t), zu: "Schließen",
-      html: `<div class="liste">${this.dienstZeilen(d)}${a?.auto ? `<div class="zeile"><span class="mitte">${a.notiz}<small>Gesetzlicher Feiertag</small></span><span class="re">${d.dienste.length ? "" : "frei"}</span></div>` : a ? `<button type="button" class="zeile" data-act="abw" data-arg="${a.id}"><span class="mitte">${ARTEN[a.art]}<small>${zeitraum(a)}</small></span><span class="re">${a.art !== "feiertag" ? `${dauer(d.gutschrift)} Std.` : d.dienste.length ? "" : "frei"}</span></button>` : ""}${!d.dienste.length && !a ? '<p class="leer">Nichts eingetragen.</p>' : ""}</div>
+      html: `<div class="liste">${this.dienstZeilen(d)}${a?.auto ? `<div class="zeile"><span class="mitte">${a.notiz}<small>Gesetzlicher Feiertag</small></span><span class="re">${d.gutschrift ? `${dauer(d.gutschrift)} Std.` : d.dienste.length ? "" : "frei"}</span></div>` : a ? `<button type="button" class="zeile" data-act="abw" data-arg="${a.id}"><span class="mitte">${ARTEN[a.art]}<small>${zeitraum(a)}</small></span><span class="re">${a.art !== "feiertag" || d.gutschrift ? `${dauer(d.gutschrift)} Std.` : d.dienste.length ? "" : "frei"}</span></button>` : ""}${!d.dienste.length && !a ? '<p class="leer">Nichts eingetragen.</p>' : ""}</div>
         ${d.soll || d.ist ? `<p class="vorschau">${dauer(d.ist)} Std. bei ${dauer(d.soll)} Std. Soll${d.zaehlt ? `, ${saldo(d.saldo)}` : ""}${d.trinkgeld ? `<br>Trinkgeld ${geld(d.trinkgeld)}` : ""}</p>` : ""}
         <div class="fuss" style="justify-content:flex-start">${t <= this.r.heute ? `<button type="button" class="knopf" data-act="dienst-neu" data-arg="${t}">${icon("plus")}Dienst</button>` : ""}<button type="button" class="knopf" data-act="abw-neu" data-arg="${t}">${icon("plus")}Urlaub oder Krank</button></div>`,
     });

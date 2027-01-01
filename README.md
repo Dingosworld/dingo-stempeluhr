@@ -233,7 +233,7 @@ An einem Wandtablet mit eigenem Benutzer erscheinen nur Jobs, die du für alle f
 - Der heutige Tag zählt in den Überstunden erst, wenn du ausgestempelt hast.
 - **Gesetzliche Feiertage** zählen von selbst, sobald du beim Job dein Bundesland gewählt hast (Backend, Job ändern). Sie werden berechnet, auch die beweglichen wie Ostern, und gelten rückwirkend ab Jobbeginn. Der Dialog zeigt vorher, wie sich dein Stundenkonto dadurch ändert. Ohne Bundesland bleibt alles wie bisher.
 - **Regionale Feiertage:** Für Mariä Himmelfahrt in Bayern, Augsburg und Fronleichnam in Teilen von Sachsen und Thüringen gibt es eigene Einträge in der Liste. Beschließt ein Land einen neuen Feiertag, braucht es ein Update. Bis dahin trägst du ihn selbst ein.
-- **Feiertag ohne Arbeit** zählt 0 Stunden. Dein Wochensoll bleibt gleich: Arbeitest du in der Woche weniger, gibt es Minus, arbeitest du mehr, gibt es Plus. Nur im Urlaub und bei Krankheit kostet ein Feiertag nichts.
+- **Feiertag ohne Arbeit** zählt 0 Stunden. Dein Wochensoll bleibt gleich: Arbeitest du in der Woche weniger, gibt es Minus, arbeitest du mehr, gibt es Plus. Liegt der Feiertag in Urlaub oder Krankheit, bringt er die Stunden eines normalen Tages: Eine ganze Urlaubswoche gibt immer deine vollen Wochenstunden. Einen Urlaubstag kostet er nicht.
 - **Arbeit am Feiertag** zählt zusätzlich als Plus. Das lässt sich im Job abschalten, dann zählt er wie ein normaler Arbeitstag.
 - **Eigene Feiertage** trägst du unter Urlaub ein. Sie zählen wie gesetzliche und gehen vor. Feiertag und Krankheit gehen vor Urlaub, dieser Urlaubstag bleibt dir also.
 

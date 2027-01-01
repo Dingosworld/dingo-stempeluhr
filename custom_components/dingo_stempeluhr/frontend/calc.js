@@ -186,7 +186,7 @@ export class Rechner {
 
     const arbeit = brutto - pause;
     const abw = this.abwesend(tag);
-    let gutschrift = 0, urlaub = 0, frei = 0;
+    let gutschrift = 0, urlaub = 0;
     if (abw) {
       const teil = abw.halb ? 0.5 : 1;
       if (abw.art === "urlaub") {
@@ -194,24 +194,24 @@ export class Rechner {
       } else if (abw.art === "krank") gutschrift = teil * soll;
       else {
         // Ein Feiertag ohne Arbeit hat 0 Stunden, das Wochensoll bleibt: Ob Plus oder Minus, zeigt die Woche.
-        // Das Soll des Tages fällt nur weg in Urlaub oder Krankheit und bei Arbeit mit Zuschlag.
+        // In Urlaub oder Krankheit bringt er die Stunden eines normalen Tages, damit die Woche voll ist.
+        // Bei Arbeit mit Zuschlag fällt das Soll des Tages weg, dann sind alle Stunden Plus.
         const zuschlag = this.profil.feiertag_plus !== false;
-        if (this.abwesend(tag, true) || (zuschlag && dienste.length)) frei = teil * soll;
-        if (!zuschlag) frei = Math.min(frei, Math.max(0, soll - arbeit));
-        soll -= frei;
+        if (this.abwesend(tag, true)) gutschrift = zuschlag ? teil * soll : Math.min(teil * soll, Math.max(0, soll - arbeit));
+        else if (zuschlag && dienste.length) soll -= teil * soll;
       }
     }
     const laeuft = dienste.some((d) => d.ende == null);
     // Abgeschaltet zählt es nirgends. Eingetragene Beträge bleiben gespeichert.
     if (!mitTrinkgeld(this.profil)) for (const d of dienste) d.trinkgeld = 0;
     const erg = {
-      tag, dienste, brutto, pause, arbeit, gutschrift, urlaub, frei, soll, laeuft,
+      tag, dienste, brutto, pause, arbeit, gutschrift, urlaub, soll, laeuft,
       abwesenheit: abw, art: abw?.art ?? null,
       ist: arbeit + gutschrift,
       saldo: arbeit + gutschrift - soll,
       trinkgeld: dienste.reduce((s, d) => s + d.trinkgeld, 0),
       // Heute zählt erst, wenn etwas fertig eingetragen ist und nichts mehr läuft.
-      zaehlt: !laeuft && (tag < this.heute || (tag === this.heute && (dienste.length > 0 || gutschrift > 0 || frei > 0))),
+      zaehlt: !laeuft && (tag < this.heute || (tag === this.heute && (dienste.length > 0 || gutschrift > 0))),
     };
     this._tage.set(tag, erg);
     return erg;
