@@ -150,7 +150,7 @@ function tagebuch(p, r, von, bis, titel, trinkgeld) {
   const spalten = [...fest, ["Notiz", B - 2 * RAND - fest.reduce((a, [, b]) => a + b, 0)]];
   const zeilen = [...tage(von, bis)].map((t) => {
     const d = r.tag(t), art = d.art && (d.art !== "urlaub" || d.urlaub) ? ARTEN[d.art] + (d.abwesenheit.halb ? " (halb)" : "") : null;
-    const z = d.zaehlt && (d.ist || d.soll || d.dienste.length); // freie und künftige Tage bleiben leer
+    const z = d.zaehlt && (d.ist || d.soll || d.frei || d.dienste.length); // freie und künftige Tage bleiben leer, ein Feiertag zeigt 0
     return {
       grund: FARBE[tagesfarbe(r, t, d)],
       zellen: [`${text(t, { weekday: "short" }).replace(".", "")} ${text(t, { day: "2-digit", month: "2-digit" })}`,
@@ -163,7 +163,7 @@ function tagebuch(p, r, von, bis, titel, trinkgeld) {
   kopf(p, titel, r);
   tabelle(p, spalten, zeilen, weiter);
   summen(p, [
-    ["Gearbeitet", `${dauer(s.arbeit)} Std.`], ["Urlaub, Krank, Feiertag", `${dauer(s.gutschrift)} Std.`], ["Soll", `${dauer(s.soll)} Std.`],
+    ["Gearbeitet", `${dauer(s.arbeit)} Std.`], ["Urlaub, Krank", `${dauer(s.gutschrift)} Std.`], ["Soll", `${dauer(s.soll)} Std.`],
     ["Plus/Minus-Stunden", { t: `${saldoText(s.saldo)} Std.`, farbe: farbeVon(s.saldo) }],
     ...(von <= r.heute ? [((k) => [bis < r.heute ? `Stundenkonto am ${tagText(bis)}` : "Stundenkonto heute", { t: `${saldoText(k)} Std.`, farbe: farbeVon(k) }])(r.konto(bis < r.heute ? bis : r.heute))] : []),
     ["Arbeitstage", zahl(s.arbeitstage)], ["Urlaubstage", zahl(s.urlaub)], ...tg(["Trinkgeld", geld(s.trinkgeld)]),
@@ -181,7 +181,7 @@ export function pdf(r, von, bis, titel, { trinkgeld = true, woche = false } = {}
     const zeile = (n, m) => [n, dauer(m.arbeit), dauer(m.gutschrift), dauer(m.ist), dauer(m.soll), saldoZelle(m.saldo), zahl(m.urlaub), ...tg(geld(m.trinkgeld))];
     const zeilen = monate.map((t) => { const m = r.monat(t); for (const k in g) g[k] += m[k]; return { zellen: zeile(name(t), m) }; });
     zeilen.push({ fett: true, grund: GOLD, zellen: zeile("Gesamt", g) });
-    const fest = [["Gearbeitet", 58, true], ["Urlaub, Krank, Feiertag", 100, true], ["Stunden", 52, true], ["Soll", 52, true], ["+/-", 52, true], ["Urlaubstage", 58, true], ...tg(["Trinkgeld", 62, true])];
+    const fest = [["Gearbeitet", 58, true], ["Urlaub, Krank", 100, true], ["Stunden", 52, true], ["Soll", 52, true], ["+/-", 52, true], ["Urlaubstage", 58, true], ...tg(["Trinkgeld", 62, true])];
     kopf(p, /^\d+$/.test(titel) ? `Jahresübersicht ${titel}` : "Übersicht", r);
     tabelle(p, [["Monat", B - 2 * RAND - fest.reduce((a, [, b]) => a + b, 0)], ...fest], zeilen, weiter);
     const konto = r.konto();

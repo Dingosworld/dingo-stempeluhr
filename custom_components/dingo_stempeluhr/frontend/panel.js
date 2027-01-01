@@ -206,7 +206,7 @@ export class StempeluhrPanel extends HTMLElement {
       <div class="karte"><h3>${Math.round(p.saldo) < 0 ? "Minusstunden" : "Überstunden"}</h3><div class="gross">${saldo(p.saldo)} <small>Std.</small></div><p class="neben">Soll ${dauer(p.soll)} Std.${Math.round(p.sollGanz) !== Math.round(p.soll) ? ` bis jetzt, ${dauer(p.sollGanz)} insgesamt` : ""}</p></div>
       ${this.sicht === "jahr" ? `<div class="karte"><h3>Arbeitstage</h3><div class="gross">${p.gestempelt} <small>${p.gestempelt === 1 ? "Tag" : "Tage"}</small></div><p class="neben">Tage, an denen du eingestempelt warst</p></div>` : ""}
       <div class="karte"><h3>Gearbeitet</h3><div class="gross">${dauer(p.arbeit)} <small>Std.</small></div><p class="neben">An ${p.arbeitstage} ${p.arbeitstage === 1 ? "Tag" : "Tagen"}, ${dauer(p.pause)} Std. Pause</p></div>
-      <div class="karte"><h3>Urlaub, Krank, Feiertag</h3><div class="gross">${dauer(p.gutschrift)} <small>Std.</small></div><p class="neben">${tageText(p.urlaub)} Urlaub im Zeitraum</p></div>
+      <div class="karte"><h3>Urlaub, Krank</h3><div class="gross">${dauer(p.gutschrift)} <small>Std.</small></div><p class="neben">${tageText(p.urlaub)} Urlaub im Zeitraum</p></div>
       ${this.tg ? `<div class="karte"><h3>Trinkgeld</h3><div class="gross">${geld(p.trinkgeld)}</div>${p.arbeitstage && p.trinkgeld ? `<p class="neben">${geld(p.trinkgeld / p.arbeitstage)} pro Arbeitstag</p>` : ""}</div>` : ""}</div>
       ${p.laeuft ? '<p class="neben">Der laufende Dienst zählt erst, wenn du ausgestempelt hast.</p>' : ""}`;
   }
@@ -221,7 +221,7 @@ export class StempeluhrPanel extends HTMLElement {
     const oben = Math.ceil(max / schritt) * schritt;
     const h = (m) => (m / 60 / oben) * 100;
     const n = punkte.length;
-    return `<div class="legende"><span><i style="background:var(--arbeit)"></i>Gearbeitet</span><span><i style="background:var(--gut)"></i>Urlaub, Krank, Feiertag</span><span><i class="strich"></i>Soll</span></div>
+    return `<div class="legende"><span><i style="background:var(--arbeit)"></i>Gearbeitet</span><span><i style="background:var(--gut)"></i>Urlaub, Krank</span><span><i class="strich"></i>Soll</span></div>
       <div class="plot">${Array.from({ length: oben / schritt + 1 }, (_, i) => `<div class="raster" style="bottom:${((i * schritt) / oben) * 100}%"><span>${i * schritt} h</span></div>`).join("")}
       <div class="saeulen">${punkte.map((x, i) => `<button class="saeule ${i < n / 4 ? "li" : i >= n * 0.75 ? "r" : ""}" data-act="${x.act}" data-arg="${x.t}" aria-label="${x.name}: gearbeitet ${dauer(x.arbeit)}, gutgeschrieben ${dauer(x.gutschrift)}, Soll ${dauer(x.soll)} Stunden">
         <span class="st">${x.gutschrift > 0 ? `<i style="height:${h(x.gutschrift)}%;background:var(--gut)"></i>` : ""}${x.arbeit > 0 ? `<i style="height:${h(x.arbeit)}%;background:var(--arbeit)"></i>` : ""}</span>
@@ -233,7 +233,7 @@ export class StempeluhrPanel extends HTMLElement {
     const r = this.r, tg = (x, el) => this.spalteTrinkgeld(x, el);
     let html = "";
     for (const t of tage(p.von, p.bis)) {
-      const d = r.tag(t), leer = !d.dienste.length && !d.gutschrift && !d.urlaub;
+      const d = r.tag(t), leer = !d.dienste.length && !d.gutschrift && !d.urlaub && !(d.frei && d.zaehlt);
       const zeiten = d.dienste.map((x) => esc(spanne(x))).join("<br>");
       const art = d.art && (d.art !== "urlaub" || d.urlaub) ? (d.abwesenheit.auto ? d.abwesenheit.notiz : ARTEN[d.art]) + (d.abwesenheit.halb ? " (halber Tag)" : "") : "";
       const unten = [d.pause && `Pause ${dauer(d.pause)}`, d.trinkgeld && `Trinkgeld ${geld(d.trinkgeld)}`].filter(Boolean).join(", ");
@@ -285,11 +285,11 @@ export class StempeluhrPanel extends HTMLElement {
       <div class="abschnitt"><h2>Einträge ${j}</h2></div>
       <div class="karte liste">${liste.map((a) => {
         const zusatz = [a.halb && "halbe Tage", a.jeder_tag && a.art === "urlaub" && "jeder Kalendertag zählt", esc(a.notiz)].filter(Boolean).join(", ");
-        return `<button class="zeile" data-act="abw" data-arg="${a.id}"><span class="mitte">${zeitraum(a)}<small>${ARTEN[a.art]}${zusatz ? `, ${zusatz}` : ""}</small></span><span class="re">${a.art === "urlaub" ? tageText(this.abwUmfang(a).urlaub) : `${dauer(this.abwUmfang(a).gutschrift)} Std.`}</span></button>`;
+        return `<button class="zeile" data-act="abw" data-arg="${a.id}"><span class="mitte">${zeitraum(a)}<small>${ARTEN[a.art]}${zusatz ? `, ${zusatz}` : ""}</small></span><span class="re">${a.art === "urlaub" ? tageText(this.abwUmfang(a).urlaub) : a.art === "feiertag" ? "frei" : `${dauer(this.abwUmfang(a).gutschrift)} Std.`}</span></button>`;
       }).join("") || `<p class="leer">Für ${j} ist noch nichts eingetragen.</p>`}</div>
       <div class="abschnitt"><h2>Gesetzliche Feiertage ${j}</h2><button class="knopf re" data-act="job-edit" data-arg="${this.profil.id}">${this.profil.feiertage ? "Ändern" : "Bundesland wählen"}</button></div>
       ${this.profil.feiertage ? `<p class="neben" style="margin-bottom:12px">${LAENDER[this.profil.feiertage]}. Sie zählen von selbst, du musst nichts eintragen.</p>
-      <div class="karte liste">${[...feiertage(this.profil.feiertage, j)].map(([t, name]) => { const d = r.tag(t); return `<button class="zeile" data-act="tag" data-arg="${t}"><span class="mitte">${name}<small>${lang(t)}</small></span><span class="re">${d.abwesenheit?.auto && d.gutschrift ? `${dauer(d.gutschrift)} Std.` : ""}</span></button>`; }).join("")}</div>`
+      <div class="karte liste">${[...feiertage(this.profil.feiertage, j)].map(([t, name]) => { const d = r.tag(t); return `<button class="zeile" data-act="tag" data-arg="${t}"><span class="mitte">${name}<small>${lang(t)}</small></span><span class="re">${d.abwesenheit?.auto && d.frei ? "frei" : ""}</span></button>`; }).join("")}</div>`
         : '<p class="neben">Wähle einmal dein Bundesland, dann zählen die Feiertage jedes Jahr von selbst.</p>'}`;
   }
 
@@ -297,9 +297,9 @@ export class StempeluhrPanel extends HTMLElement {
   abwUmfang(a) {
     const andere = this.daten.abwesenheiten.filter((x) => x.id !== a.id);
     const r = new Rechner({ dienste: this.daten.dienste, abwesenheiten: [...andere, { ...a, profil: this.profil.id }] }, this.profil);
-    let urlaub = 0, gutschrift = 0;
-    for (const t of tage(a.von, a.bis)) { const d = r.tag(t); if (d.art === a.art) { urlaub += d.urlaub; gutschrift += d.gutschrift; } }
-    return { urlaub, gutschrift };
+    let urlaub = 0, gutschrift = 0, frei = 0;
+    for (const t of tage(a.von, a.bis)) { const d = r.tag(t); if (d.art === a.art) { urlaub += d.urlaub; gutschrift += d.gutschrift; frei += d.frei; } }
+    return { urlaub, gutschrift, frei };
   }
 
   seiteBackend() {
@@ -466,7 +466,7 @@ export class StempeluhrPanel extends HTMLElement {
     const d = this.r.tag(t), a = d.abwesenheit;
     this.dialog({
       titel: lang(t), zu: "Schließen",
-      html: `<div class="liste">${this.dienstZeilen(d)}${a?.auto ? `<div class="zeile"><span class="mitte">${a.notiz}<small>Gesetzlicher Feiertag</small></span><span class="re">${dauer(d.gutschrift)} Std.</span></div>` : a ? `<button type="button" class="zeile" data-act="abw" data-arg="${a.id}"><span class="mitte">${ARTEN[a.art]}<small>${zeitraum(a)}</small></span><span class="re">${dauer(d.gutschrift)} Std.</span></button>` : ""}${!d.dienste.length && !a ? '<p class="leer">Nichts eingetragen.</p>' : ""}</div>
+      html: `<div class="liste">${this.dienstZeilen(d)}${a?.auto ? `<div class="zeile"><span class="mitte">${a.notiz}<small>Gesetzlicher Feiertag</small></span><span class="re">${d.dienste.length ? "" : "frei"}</span></div>` : a ? `<button type="button" class="zeile" data-act="abw" data-arg="${a.id}"><span class="mitte">${ARTEN[a.art]}<small>${zeitraum(a)}</small></span><span class="re">${a.art !== "feiertag" ? `${dauer(d.gutschrift)} Std.` : d.dienste.length ? "" : "frei"}</span></button>` : ""}${!d.dienste.length && !a ? '<p class="leer">Nichts eingetragen.</p>' : ""}</div>
         ${d.soll || d.ist ? `<p class="vorschau">${dauer(d.ist)} Std. bei ${dauer(d.soll)} Std. Soll${d.zaehlt ? `, ${saldo(d.saldo)}` : ""}${d.trinkgeld ? `<br>Trinkgeld ${geld(d.trinkgeld)}` : ""}</p>` : ""}
         <div class="fuss" style="justify-content:flex-start">${t <= this.r.heute ? `<button type="button" class="knopf" data-act="dienst-neu" data-arg="${t}">${icon("plus")}Dienst</button>` : ""}<button type="button" class="knopf" data-act="abw-neu" data-arg="${t}">${icon("plus")}Urlaub oder Krank</button></div>`,
     });
@@ -542,7 +542,7 @@ export class StempeluhrPanel extends HTMLElement {
         this.dlg.querySelector("[data-u]").style.display = x.art === "urlaub" ? "" : "none";
         if (!x.von || !x.bis || x.bis < x.von || plusTage(x.von, 366) < x.bis) { v.textContent = "Wähl einen Zeitraum von höchstens einem Jahr."; return; }
         const u = this.abwUmfang({ id: "neu", ...x });
-        v.textContent = x.art === "urlaub" ? `${tageText(u.urlaub)} Urlaub, das sind ${dauer(u.gutschrift)} Std.` : `${dauer(u.gutschrift)} Std. werden gutgeschrieben.`;
+        v.textContent = x.art === "urlaub" ? `${tageText(u.urlaub)} Urlaub, das sind ${dauer(u.gutschrift)} Std.` : x.art === "feiertag" ? `Frei: Dein Soll sinkt um ${dauer(u.frei)} Std., Stunden werden keine eingetragen.` : `${dauer(u.gutschrift)} Std. werden gutgeschrieben.`;
         const jw = this.r.regelung(x.von).je_woche;
         if (jw && !(x.art === "urlaub" && x.jeder_tag)) v.textContent += ` Pro Woche zählen höchstens ${tageText(jw)}, gearbeitete eingerechnet.`;
       },
@@ -676,9 +676,9 @@ export class StempeluhrPanel extends HTMLElement {
         <label class="haken"><input type="checkbox" name="trinkgeld"${!p || mitTrinkgeld(p) ? " checked" : ""}>Trinkgeld erfassen</label>
         <p class="hilfe">Ohne Haken wird in diesem Job nirgends nach Trinkgeld gefragt und keins angezeigt.${p ? " Schon eingetragene Beträge bleiben gespeichert." : ""}</p>
         <label>Gesetzliche Feiertage<select name="land"><option value="">Nicht automatisch</option>${Object.entries(LAENDER).map(([k, n]) => `<option value="${k}"${k === (p || this.profil)?.feiertage ? " selected" : ""}>${n}</option>`).join("")}</select></label>
-        <p class="hilfe">Sie werden für jedes Jahr berechnet. Fällt einer auf einen Arbeitstag, bekommst du die Stunden gutgeschrieben.</p>
-        <label class="haken"><input type="checkbox" name="plus"${p?.feiertag_plus === false ? "" : " checked"}>Arbeit am Feiertag zählt zusätzlich als Plus</label>
-        <p class="hilfe">Arbeitest du am Feiertag nicht, ist er einfach frei, ohne Plus und ohne Minus. Arbeitest du, sind mit Haken alle Stunden Plus. Ohne Haken ist es ein normaler Arbeitstag: Plus gibt es erst über deinem Tagessoll, ein Minus nie.</p>
+        <p class="hilfe">Sie werden für jedes Jahr berechnet. Fällt einer auf einen Arbeitstag, hast du frei: 0 Stunden, und dein Soll wird um diesen Tag kleiner. Bei „Nicht automatisch“ ist ein Feiertag ein Tag wie jeder andere: Das Wochensoll bleibt, ein freier Feiertag baut Überstunden ab.</p>
+        <label class="haken"><input type="checkbox" name="plus"${p?.feiertag_plus === false ? "" : " checked"}>Arbeit am Feiertag zählt ganz als Plus</label>
+        <p class="hilfe">Nur wichtig, wenn du am Feiertag arbeitest: Mit Haken sind alle Stunden Plus. Ohne Haken gibt es Plus erst über deinem Tagessoll, ein Minus nie.</p>
         ${p ? '<p class="vorschau"></p>' : ""}
         ${eigen ? `<label class="haken"><input type="checkbox" name="geteilt"${p?.geteilt ? " checked" : ""}>Für alle Benutzer in Home Assistant sichtbar und änderbar</label>` : ""}`,
       ok: p ? "Speichern" : "Job anlegen",

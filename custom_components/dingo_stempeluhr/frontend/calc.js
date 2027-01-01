@@ -165,7 +165,7 @@ export class Rechner {
   tag(tag) {
     if (this._tage.has(tag)) return this._tage.get(tag);
     const r = this.regelung(tag);
-    const soll = this.soll(tag);
+    let soll = this.soll(tag);
     const dienste = (this.dienste.get(tag) || []).map((d) => {
       const brutto = Math.max(0, ((d.ende ?? this.jetzt) - d.start) / 60);
       return { ...d, brutto, eigen: d.pause != null, abzug: d.pause ?? regelPause(brutto, r.pausen) };
@@ -184,26 +184,31 @@ export class Rechner {
 
     const arbeit = brutto - pause;
     const abw = this.abwesend(tag);
-    let gutschrift = 0, urlaub = 0;
+    let gutschrift = 0, urlaub = 0, frei = 0;
     if (abw) {
       const teil = abw.halb ? 0.5 : 1;
       if (abw.art === "urlaub") {
         if (abw.jeder_tag || this.arbeitstag(tag)) { urlaub = teil; gutschrift = teil * urlaubMinuten(r); }
-      } else gutschrift = teil * soll;
-      // Ohne Zuschlag füllt der Feiertag nur bis zum Soll auf, wenn an ihm gearbeitet wird. Ohne Arbeit ist er frei (Saldo 0).
-      if (abw.art === "feiertag" && this.profil.feiertag_plus === false) gutschrift = Math.min(gutschrift, Math.max(0, soll - arbeit));
+      } else if (abw.art === "krank") gutschrift = teil * soll;
+      else {
+        // Ein Feiertag ist ein freier Tag: keine Stunden gutschreiben, sondern das Soll fällt weg.
+        // Ohne Zuschlag fällt bei Arbeit nur weg, was zum Soll fehlt. So gibt es nie ein Minus.
+        frei = teil * soll;
+        if (this.profil.feiertag_plus === false) frei = Math.min(frei, Math.max(0, soll - arbeit));
+        soll -= frei;
+      }
     }
     const laeuft = dienste.some((d) => d.ende == null);
     // Abgeschaltet zählt es nirgends. Eingetragene Beträge bleiben gespeichert.
     if (!mitTrinkgeld(this.profil)) for (const d of dienste) d.trinkgeld = 0;
     const erg = {
-      tag, dienste, brutto, pause, arbeit, gutschrift, urlaub, soll, laeuft,
+      tag, dienste, brutto, pause, arbeit, gutschrift, urlaub, frei, soll, laeuft,
       abwesenheit: abw, art: abw?.art ?? null,
       ist: arbeit + gutschrift,
       saldo: arbeit + gutschrift - soll,
       trinkgeld: dienste.reduce((s, d) => s + d.trinkgeld, 0),
       // Heute zählt erst, wenn etwas fertig eingetragen ist und nichts mehr läuft.
-      zaehlt: !laeuft && (tag < this.heute || (tag === this.heute && (dienste.length > 0 || gutschrift > 0))),
+      zaehlt: !laeuft && (tag < this.heute || (tag === this.heute && (dienste.length > 0 || gutschrift > 0 || frei > 0))),
     };
     this._tage.set(tag, erg);
     return erg;

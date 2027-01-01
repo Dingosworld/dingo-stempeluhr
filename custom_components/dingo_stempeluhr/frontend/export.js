@@ -117,7 +117,7 @@ function tageblatt(r, von, bis, name, trinkgeld) {
   const zeilen = [[[name, "text*"], null, [wer, "text*"]], ["Datum", "Tag", "Zeiten", "Abwesend", "Pause", "Stunden", "Soll", "Plus/Minus", ...tg("Trinkgeld"), "Notiz"]];
   for (const t of tage(von, bis)) {
     const d = r.tag(t), art = d.art && (d.art !== "urlaub" || d.urlaub) ? ARTEN[d.art] + (d.abwesenheit.halb ? " (halb)" : "") : null;
-    const z = d.zaehlt && (d.ist || d.soll || d.dienste.length); // freie und künftige Tage bleiben leer
+    const z = d.zaehlt && (d.ist || d.soll || d.frei || d.dienste.length); // freie und künftige Tage bleiben leer, ein Feiertag zeigt 0
     zeilen.push(Object.assign([[seriell(t), "datum"], text(t, { weekday: "short" }).replace(".", ""), d.dienste.map((x) => `${uhr(x.start)}-${x.ende == null ? "läuft" : uhr(x.ende)}`).join(", ") || null, art,
       z && d.pause ? std(d.pause) : null, z ? std(d.ist) : null, z ? std(d.soll) : null, z ? std(d.saldo, "saldo") : null,
       ...tg(d.trinkgeld ? [d.trinkgeld / 100, "geld"] : null), [...d.dienste.map((x) => x.notiz), d.abwesenheit?.notiz].filter(Boolean).join("; ") || null], { grund: tagesfarbe(r, t, d) }));
@@ -126,7 +126,7 @@ function tageblatt(r, von, bis, name, trinkgeld) {
   zeilen.push(summenzeile("Summe", zeilen, 3, letzte, arten), []);
   const unten = (n, wert) => zeilen.push([[n, "text*"], null, null, wert]);
   unten("Gearbeitet", std(p.arbeit));
-  unten("Urlaub, Krank, Feiertag", std(p.gutschrift));
+  unten("Urlaub, Krank", std(p.gutschrift));
   unten("Soll", [p.soll / 60, "std", `G${summe}`]);
   unten("Plus/Minus-Stunden", [p.saldo / 60, "saldo*", `H${summe}`]);
   if (von <= r.heute) unten(bis < r.heute ? `Stundenkonto am ${tagText(bis)}` : "Stundenkonto heute", std(r.konto(bis < r.heute ? bis : r.heute), "saldo*"));
@@ -147,7 +147,7 @@ export function excel(r, von, bis, titel, { trinkgeld = true, woche = false } = 
   if (blaetter.length === 1) return mappe(blaetter);
 
   const jahr = Number(r.heute.slice(0, 4)), wer = [r.profil.name, r.profil.person].filter(Boolean).join(", ");
-  const zeilen = [[[titel, "text*"], [wer, "text*"]], ["Monat", "Gearbeitet", "Urlaub, Krank, Feiertag", "Stunden", "Soll", "Plus/Minus", "Urlaubstage", ...tg("Trinkgeld")]];
+  const zeilen = [[[titel, "text*"], [wer, "text*"]], ["Monat", "Gearbeitet", "Urlaub, Krank", "Stunden", "Soll", "Plus/Minus", "Urlaubstage", ...tg("Trinkgeld")]];
   for (const [i, t] of monate.entries()) {
     const p = r.monat(t);
     zeilen.push([blaetter[i].name, std(p.arbeit), std(p.gutschrift), std(p.ist), std(p.soll), std(p.saldo, "saldo"), [p.urlaub, "tage"], ...tg([p.trinkgeld / 100, "geld"])]);
