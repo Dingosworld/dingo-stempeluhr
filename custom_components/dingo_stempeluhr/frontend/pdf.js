@@ -150,7 +150,7 @@ function tagebuch(p, r, von, bis, titel, trinkgeld) {
   const spalten = [...fest, ["Notiz", B - 2 * RAND - fest.reduce((a, [, b]) => a + b, 0)]];
   const zeilen = [...tage(von, bis)].map((t) => {
     const d = r.tag(t), art = d.art && (d.art !== "urlaub" || d.urlaub) ? ARTEN[d.art] + (d.abwesenheit.halb ? " (halb)" : "") : null;
-    const z = d.zaehlt && (d.ist || d.soll || d.frei || d.dienste.length); // freie und künftige Tage bleiben leer, ein Feiertag zeigt 0
+    const z = d.zaehlt && (d.ist || d.soll || d.art === "feiertag" || d.dienste.length); // freie und künftige Tage bleiben leer, ein Feiertag zeigt 0
     return {
       grund: FARBE[tagesfarbe(r, t, d)],
       zellen: [`${text(t, { weekday: "short" }).replace(".", "")} ${text(t, { day: "2-digit", month: "2-digit" })}`,

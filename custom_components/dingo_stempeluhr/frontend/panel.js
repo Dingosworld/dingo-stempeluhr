@@ -233,7 +233,7 @@ export class StempeluhrPanel extends HTMLElement {
     const r = this.r, tg = (x, el) => this.spalteTrinkgeld(x, el);
     let html = "";
     for (const t of tage(p.von, p.bis)) {
-      const d = r.tag(t), leer = !d.dienste.length && !d.gutschrift && !d.urlaub && !(d.frei && d.zaehlt);
+      const d = r.tag(t), leer = !d.dienste.length && !d.gutschrift && !d.urlaub && !(d.art === "feiertag" && t <= r.heute);
       const zeiten = d.dienste.map((x) => esc(spanne(x))).join("<br>");
       const art = d.art && (d.art !== "urlaub" || d.urlaub) ? (d.abwesenheit.auto ? d.abwesenheit.notiz : ARTEN[d.art]) + (d.abwesenheit.halb ? " (halber Tag)" : "") : "";
       const unten = [d.pause && `Pause ${dauer(d.pause)}`, d.trinkgeld && `Trinkgeld ${geld(d.trinkgeld)}`].filter(Boolean).join(", ");
@@ -289,7 +289,7 @@ export class StempeluhrPanel extends HTMLElement {
       }).join("") || `<p class="leer">Für ${j} ist noch nichts eingetragen.</p>`}</div>
       <div class="abschnitt"><h2>Gesetzliche Feiertage ${j}</h2><button class="knopf re" data-act="job-edit" data-arg="${this.profil.id}">${this.profil.feiertage ? "Ändern" : "Bundesland wählen"}</button></div>
       ${this.profil.feiertage ? `<p class="neben" style="margin-bottom:12px">${LAENDER[this.profil.feiertage]}. Sie zählen von selbst, du musst nichts eintragen.</p>
-      <div class="karte liste">${[...feiertage(this.profil.feiertage, j)].map(([t, name]) => { const d = r.tag(t); return `<button class="zeile" data-act="tag" data-arg="${t}"><span class="mitte">${name}<small>${lang(t)}</small></span><span class="re">${d.abwesenheit?.auto && d.frei ? "frei" : ""}</span></button>`; }).join("")}</div>`
+      <div class="karte liste">${[...feiertage(this.profil.feiertage, j)].map(([t, name]) => { const d = r.tag(t); return `<button class="zeile" data-act="tag" data-arg="${t}"><span class="mitte">${name}<small>${lang(t)}</small></span><span class="re">${d.abwesenheit?.auto && !d.dienste.length ? "frei" : ""}</span></button>`; }).join("")}</div>`
         : '<p class="neben">Wähle einmal dein Bundesland, dann zählen die Feiertage jedes Jahr von selbst.</p>'}`;
   }
 
@@ -297,9 +297,9 @@ export class StempeluhrPanel extends HTMLElement {
   abwUmfang(a) {
     const andere = this.daten.abwesenheiten.filter((x) => x.id !== a.id);
     const r = new Rechner({ dienste: this.daten.dienste, abwesenheiten: [...andere, { ...a, profil: this.profil.id }] }, this.profil);
-    let urlaub = 0, gutschrift = 0, frei = 0;
-    for (const t of tage(a.von, a.bis)) { const d = r.tag(t); if (d.art === a.art) { urlaub += d.urlaub; gutschrift += d.gutschrift; frei += d.frei; } }
-    return { urlaub, gutschrift, frei };
+    let urlaub = 0, gutschrift = 0;
+    for (const t of tage(a.von, a.bis)) { const d = r.tag(t); if (d.art === a.art) { urlaub += d.urlaub; gutschrift += d.gutschrift; } }
+    return { urlaub, gutschrift };
   }
 
   seiteBackend() {
@@ -542,9 +542,9 @@ export class StempeluhrPanel extends HTMLElement {
         this.dlg.querySelector("[data-u]").style.display = x.art === "urlaub" ? "" : "none";
         if (!x.von || !x.bis || x.bis < x.von || plusTage(x.von, 366) < x.bis) { v.textContent = "Wähl einen Zeitraum von höchstens einem Jahr."; return; }
         const u = this.abwUmfang({ id: "neu", ...x });
-        v.textContent = x.art === "urlaub" ? `${tageText(u.urlaub)} Urlaub, das sind ${dauer(u.gutschrift)} Std.` : x.art === "feiertag" ? `Frei: Dein Soll sinkt um ${dauer(u.frei)} Std., Stunden werden keine eingetragen.` : `${dauer(u.gutschrift)} Std. werden gutgeschrieben.`;
+        v.textContent = x.art === "urlaub" ? `${tageText(u.urlaub)} Urlaub, das sind ${dauer(u.gutschrift)} Std.` : x.art === "feiertag" ? "Ohne Arbeit zählt der Feiertag 0 Stunden. Dein Wochensoll bleibt gleich." : `${dauer(u.gutschrift)} Std. werden gutgeschrieben.`;
         const jw = this.r.regelung(x.von).je_woche;
-        if (jw && !(x.art === "urlaub" && x.jeder_tag)) v.textContent += ` Pro Woche zählen höchstens ${tageText(jw)}, gearbeitete eingerechnet.`;
+        if (jw && x.art !== "feiertag" && !(x.art === "urlaub" && x.jeder_tag)) v.textContent += ` Pro Woche zählen höchstens ${tageText(jw)}, gearbeitete eingerechnet.`;
       },
       speichern: (f) => this.aktion("abwesenheit_speichern", lese(f)),
       loeschen: a && { frage: "Wirklich löschen?", tun: () => this.aktion("abwesenheit_loeschen", { id: a.id }) },
@@ -676,9 +676,9 @@ export class StempeluhrPanel extends HTMLElement {
         <label class="haken"><input type="checkbox" name="trinkgeld"${!p || mitTrinkgeld(p) ? " checked" : ""}>Trinkgeld erfassen</label>
         <p class="hilfe">Ohne Haken wird in diesem Job nirgends nach Trinkgeld gefragt und keins angezeigt.${p ? " Schon eingetragene Beträge bleiben gespeichert." : ""}</p>
         <label>Gesetzliche Feiertage<select name="land"><option value="">Nicht automatisch</option>${Object.entries(LAENDER).map(([k, n]) => `<option value="${k}"${k === (p || this.profil)?.feiertage ? " selected" : ""}>${n}</option>`).join("")}</select></label>
-        <p class="hilfe">Sie werden für jedes Jahr berechnet. Fällt einer auf einen Arbeitstag, hast du frei: 0 Stunden, und dein Soll wird um diesen Tag kleiner. Bei „Nicht automatisch“ ist ein Feiertag ein Tag wie jeder andere: Das Wochensoll bleibt, ein freier Feiertag baut Überstunden ab.</p>
-        <label class="haken"><input type="checkbox" name="plus"${p?.feiertag_plus === false ? "" : " checked"}>Arbeit am Feiertag zählt ganz als Plus</label>
-        <p class="hilfe">Nur wichtig, wenn du am Feiertag arbeitest: Mit Haken sind alle Stunden Plus. Ohne Haken gibt es Plus erst über deinem Tagessoll, ein Minus nie.</p>
+        <p class="hilfe">Sie werden für jedes Jahr berechnet. Ein Feiertag ohne Arbeit zählt 0 Stunden. Dein Wochensoll bleibt gleich: Arbeitest du in der Woche weniger, gibt es Minus, arbeitest du mehr, gibt es Plus.</p>
+        <label class="haken"><input type="checkbox" name="plus"${p?.feiertag_plus === false ? "" : " checked"}>Arbeit am Feiertag zählt zusätzlich als Plus</label>
+        <p class="hilfe">Nur wichtig, wenn du am Feiertag arbeitest: Mit Haken sind diese Stunden immer Plus. Ohne Haken zählt er wie ein normaler Arbeitstag.</p>
         ${p ? '<p class="vorschau"></p>' : ""}
         ${eigen ? `<label class="haken"><input type="checkbox" name="geteilt"${p?.geteilt ? " checked" : ""}>Für alle Benutzer in Home Assistant sichtbar und änderbar</label>` : ""}`,
       ok: p ? "Speichern" : "Job anlegen",

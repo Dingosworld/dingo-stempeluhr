@@ -108,12 +108,13 @@ export class Rechner {
   }
 
   /** Abwesenheit an einem Tag. Feiertag geht vor Krankheit, Krankheit vor Urlaub, ein eigener Feiertag vor dem gesetzlichen. */
-  abwesend(tag) {
+  abwesend(tag, ohneFeiertag = false) {
     let abw = null;
     for (const a of this.abwesenheiten) {
+      if (ohneFeiertag && a.art === "feiertag") continue;
       if (a.von <= tag && tag <= a.bis && (!abw || RANG[a.art] > RANG[abw.art])) abw = a;
     }
-    return abw?.art === "feiertag" ? abw : this.gesetzlich(tag) || abw;
+    return ohneFeiertag || abw?.art === "feiertag" ? abw : this.gesetzlich(tag) || abw;
   }
 
   /** Ist das ein Tag, an dem gearbeitet werden soll? */
@@ -126,7 +127,7 @@ export class Rechner {
 
   /**
    * Wechselnde freie Tage: die Arbeitstage einer Woche auf die Tage legen, an denen wirklich etwas war.
-   * Erst gearbeitete Tage, dann Feiertag und Krankheit, dann Urlaub. Was fehlt, liegt am Ende der Woche,
+   * Erst gearbeitete Tage, dann Krankheit, dann Urlaub. Was fehlt, liegt am Ende der Woche,
    * so gibt ein freier Tag erst dann ein Minus, wenn die Woche nicht mehr zu schaffen ist.
    */
   _verteile(tag, r) {
@@ -141,7 +142,8 @@ export class Rechner {
     const rang = (t) => {
       const a = this.abwesend(t);
       if (this.dienste.has(t) || (a?.art === "urlaub" && a.jeder_tag)) return 0;
-      return !a ? 3 : a.art === "urlaub" ? 2 : 1;
+      // Ein Feiertag ist ein freier Tag, außer er liegt in Urlaub oder Krankheit.
+      return !a || (a.art === "feiertag" && !this.abwesend(t, true)) ? 3 : a.art === "urlaub" ? 2 : 1;
     };
     const mitRang = woche.map((t) => ({ t, rang: rang(t) }));
     mitRang.sort((a, b) => a.rang - b.rang || (a.rang === 3 ? -1 : 1) * a.t.localeCompare(b.t));
@@ -191,10 +193,11 @@ export class Rechner {
         if (abw.jeder_tag || this.arbeitstag(tag)) { urlaub = teil; gutschrift = teil * urlaubMinuten(r); }
       } else if (abw.art === "krank") gutschrift = teil * soll;
       else {
-        // Ein Feiertag ist ein freier Tag: keine Stunden gutschreiben, sondern das Soll fällt weg.
-        // Ohne Zuschlag fällt bei Arbeit nur weg, was zum Soll fehlt. So gibt es nie ein Minus.
-        frei = teil * soll;
-        if (this.profil.feiertag_plus === false) frei = Math.min(frei, Math.max(0, soll - arbeit));
+        // Ein Feiertag ohne Arbeit hat 0 Stunden, das Wochensoll bleibt: Ob Plus oder Minus, zeigt die Woche.
+        // Das Soll des Tages fällt nur weg in Urlaub oder Krankheit und bei Arbeit mit Zuschlag.
+        const zuschlag = this.profil.feiertag_plus !== false;
+        if (this.abwesend(tag, true) || (zuschlag && dienste.length)) frei = teil * soll;
+        if (!zuschlag) frei = Math.min(frei, Math.max(0, soll - arbeit));
         soll -= frei;
       }
     }

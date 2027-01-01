@@ -194,7 +194,7 @@ Ein Beispiel mit 40 Stunden an 5 Tagen:
 | Urlaub von Montag bis Sonntag | 5 Urlaubstage |
 | 4 Tage gearbeitet, danach Freitag bis Sonntag Urlaub | nur 1 Urlaubstag |
 
-Arbeit, Krankheit, Feiertag und Urlaub zählen zusammen also höchstens so viele Tage pro Woche, wie du eingestellt hast. Am besten gilt die Einstellung ab einem Montag. Trägst du Urlaub im Voraus ein und die Dienste derselben Woche fehlen noch, ist die Zahl der Urlaubstage vorläufig. Sie passt sich an, sobald du gestempelt hast.
+Arbeit, Krankheit und Urlaub zählen zusammen also höchstens so viele Tage pro Woche, wie du eingestellt hast. Am besten gilt die Einstellung ab einem Montag. Trägst du Urlaub im Voraus ein und die Dienste derselben Woche fehlen noch, ist die Zahl der Urlaubstage vorläufig. Sie passt sich an, sobald du gestempelt hast.
 
 ### Teildienst
 
@@ -233,9 +233,9 @@ An einem Wandtablet mit eigenem Benutzer erscheinen nur Jobs, die du für alle f
 - Der heutige Tag zählt in den Überstunden erst, wenn du ausgestempelt hast.
 - **Gesetzliche Feiertage** zählen von selbst, sobald du beim Job dein Bundesland gewählt hast (Backend, Job ändern). Sie werden berechnet, auch die beweglichen wie Ostern, und gelten rückwirkend ab Jobbeginn. Der Dialog zeigt vorher, wie sich dein Stundenkonto dadurch ändert. Ohne Bundesland bleibt alles wie bisher.
 - **Regionale Feiertage:** Für Mariä Himmelfahrt in Bayern, Augsburg und Fronleichnam in Teilen von Sachsen und Thüringen gibt es eigene Einträge in der Liste. Beschließt ein Land einen neuen Feiertag, braucht es ein Update. Bis dahin trägst du ihn selbst ein.
-- **Feiertag ohne Arbeit** ist frei und zählt 0 Stunden. Dein Soll wird um diesen Tag kleiner, es gibt also kein Plus und kein Minus. Soll ein freier Feiertag Überstunden abbauen, wähle beim Job „Nicht automatisch“.
-- **Arbeit am Feiertag** zählt ganz als Plus. Das lässt sich im Job abschalten, dann ist es ein normaler Arbeitstag: Plus gibt es erst über deinem Tagessoll, ein Minus nie.
-- **Eigene Feiertage**, zum Beispiel einen halben Tag an Heiligabend, trägst du unter Urlaub ein. Sie gehen vor. Feiertag und Krankheit gehen vor Urlaub, dieser Urlaubstag bleibt dir also.
+- **Feiertag ohne Arbeit** zählt 0 Stunden. Dein Wochensoll bleibt gleich: Arbeitest du in der Woche weniger, gibt es Minus, arbeitest du mehr, gibt es Plus. Nur im Urlaub und bei Krankheit kostet ein Feiertag nichts.
+- **Arbeit am Feiertag** zählt zusätzlich als Plus. Das lässt sich im Job abschalten, dann zählt er wie ein normaler Arbeitstag.
+- **Eigene Feiertage** trägst du unter Urlaub ein. Sie zählen wie gesetzliche und gehen vor. Feiertag und Krankheit gehen vor Urlaub, dieser Urlaubstag bleibt dir also.
 
 Die voreingestellten Pausen sind nur ein Vorschlag. Was für dich gilt, steht in deinem Vertrag und im Gesetz. Die Stempeluhr ist für deinen eigenen Überblick gedacht und ersetzt keine Zeiterfassung des Arbeitgebers.
 

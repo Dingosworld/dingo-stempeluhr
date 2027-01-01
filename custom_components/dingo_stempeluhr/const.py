@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "dingo_stempeluhr"
-VERSION = "1.7.2"
+VERSION = "1.8.0"
 
 PANEL_PFAD = "stempeluhr"
 # Option: Eintrag in der Seitenleiste zeigen. Fehlt sie (ältere Einrichtung), gilt ja.

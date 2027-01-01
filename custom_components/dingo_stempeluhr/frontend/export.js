@@ -117,7 +117,7 @@ function tageblatt(r, von, bis, name, trinkgeld) {
   const zeilen = [[[name, "text*"], null, [wer, "text*"]], ["Datum", "Tag", "Zeiten", "Abwesend", "Pause", "Stunden", "Soll", "Plus/Minus", ...tg("Trinkgeld"), "Notiz"]];
   for (const t of tage(von, bis)) {
     const d = r.tag(t), art = d.art && (d.art !== "urlaub" || d.urlaub) ? ARTEN[d.art] + (d.abwesenheit.halb ? " (halb)" : "") : null;
-    const z = d.zaehlt && (d.ist || d.soll || d.frei || d.dienste.length); // freie und künftige Tage bleiben leer, ein Feiertag zeigt 0
+    const z = d.zaehlt && (d.ist || d.soll || d.art === "feiertag" || d.dienste.length); // freie und künftige Tage bleiben leer, ein Feiertag zeigt 0
     zeilen.push(Object.assign([[seriell(t), "datum"], text(t, { weekday: "short" }).replace(".", ""), d.dienste.map((x) => `${uhr(x.start)}-${x.ende == null ? "läuft" : uhr(x.ende)}`).join(", ") || null, art,
       z && d.pause ? std(d.pause) : null, z ? std(d.ist) : null, z ? std(d.soll) : null, z ? std(d.saldo, "saldo") : null,
       ...tg(d.trinkgeld ? [d.trinkgeld / 100, "geld"] : null), [...d.dienste.map((x) => x.notiz), d.abwesenheit?.notiz].filter(Boolean).join("; ") || null], { grund: tagesfarbe(r, t, d) }));
