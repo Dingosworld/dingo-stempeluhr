@@ -145,12 +145,12 @@ function summen(p, werte, wiederholen) {
 
 /** Jeder Tag eine Zeile, darunter die Summen. */
 function tagebuch(p, r, von, bis, titel, trinkgeld) {
-  const s = r.periode(von, bis), tg = (z) => (trinkgeld ? [z] : []), weiter = () => kopf(p, `${titel} (Fortsetzung)`, r);
+  const s = r.periode(von, bis, true), tg = (z) => (trinkgeld ? [z] : []), weiter = () => kopf(p, `${titel} (Fortsetzung)`, r);
   const fest = [["Tag", 50], ["Zeiten", 104], ["Abwesend", 64], ["Pause", 36, true], ["Stunden", 43, true], ["Soll", 36, true], ["+/-", 42, true], ...tg(["Trinkgeld", 50, true])];
   const spalten = [...fest, ["Notiz", B - 2 * RAND - fest.reduce((a, [, b]) => a + b, 0)]];
   const zeilen = [...tage(von, bis)].map((t) => {
     const d = r.tag(t), art = d.art && (d.art !== "urlaub" || d.urlaub) ? ARTEN[d.art] + (d.abwesenheit.halb ? " (halb)" : "") : null;
-    const z = d.zaehlt && (d.ist || d.soll || d.art === "feiertag" || d.dienste.length); // freie und künftige Tage bleiben leer, ein Feiertag zeigt 0
+    const z = (d.zaehlt || d.geplant) && (d.ist || d.soll || d.art === "feiertag" || d.dienste.length); // freie und künftige Tage bleiben leer, außer geplanter Urlaub, ein Feiertag zeigt 0
     return {
       grund: FARBE[tagesfarbe(r, t, d)],
       zellen: [`${text(t, { weekday: "short" }).replace(".", "")} ${text(t, { day: "2-digit", month: "2-digit" })}`,
@@ -179,7 +179,7 @@ export function pdf(r, von, bis, titel, { trinkgeld = true, woche = false } = {}
     const tg = (z) => (trinkgeld ? [z] : []), jahr = Number(r.heute.slice(0, 4)), weiter = () => kopf(p, `${titel} (Fortsetzung)`, r);
     const g = { arbeit: 0, gutschrift: 0, ist: 0, soll: 0, saldo: 0, urlaub: 0, trinkgeld: 0 };
     const zeile = (n, m) => [n, dauer(m.arbeit), dauer(m.gutschrift), dauer(m.ist), dauer(m.soll), saldoZelle(m.saldo), zahl(m.urlaub), ...tg(geld(m.trinkgeld))];
-    const zeilen = monate.map((t) => { const m = r.monat(t); for (const k in g) g[k] += m[k]; return { zellen: zeile(name(t), m) }; });
+    const zeilen = monate.map((t) => { const m = r.monat(t, true); for (const k in g) g[k] += m[k]; return { zellen: zeile(name(t), m) }; });
     zeilen.push({ fett: true, grund: GOLD, zellen: zeile("Gesamt", g) });
     const fest = [["Gearbeitet", 58, true], ["Urlaub, Krank", 100, true], ["Stunden", 52, true], ["Soll", 52, true], ["+/-", 52, true], ["Urlaubstage", 58, true], ...tg(["Trinkgeld", 62, true])];
     kopf(p, /^\d+$/.test(titel) ? `Jahresübersicht ${titel}` : "Übersicht", r);

@@ -231,6 +231,7 @@ An einem Wandtablet mit eigenem Benutzer erscheinen nur Jobs, die du für alle f
 - „Ab 4 Stunden“ gilt schon bei genau 4:00, „nach 6 Stunden“ erst ab 6:01.
 - Bei festen Arbeitstagen verteilt sich das Soll gleichmäßig auf diese Tage. Nur sie kosten Urlaubstage.
 - Der heutige Tag zählt in den Überstunden erst, wenn du ausgestempelt hast.
+- Geplanter Urlaub zählt in der Übersicht, in Excel und PDF schon mit, auf der Stempelkarte und im Stundenkonto erst, wenn der Tag da ist.
 - **Gesetzliche Feiertage** zählen von selbst, sobald du beim Job dein Bundesland gewählt hast (Backend, Job ändern). Sie werden berechnet, auch die beweglichen wie Ostern, und gelten rückwirkend ab Jobbeginn. Der Dialog zeigt vorher, wie sich dein Stundenkonto dadurch ändert. Ohne Bundesland bleibt alles wie bisher.
 - **Regionale Feiertage:** Für Mariä Himmelfahrt in Bayern, Augsburg und Fronleichnam in Teilen von Sachsen und Thüringen gibt es eigene Einträge in der Liste. Beschließt ein Land einen neuen Feiertag, braucht es ein Update. Bis dahin trägst du ihn selbst ein.
 - **Feiertag ohne Arbeit** zählt 0 Stunden. Dein Wochensoll bleibt gleich: Arbeitest du in der Woche weniger, gibt es Minus, arbeitest du mehr, gibt es Plus. Liegt der Feiertag in Urlaub oder Krankheit, bringt er die Stunden eines normalen Tages: Eine ganze Urlaubswoche gibt immer deine vollen Wochenstunden. Einen Urlaubstag kostet er nicht.

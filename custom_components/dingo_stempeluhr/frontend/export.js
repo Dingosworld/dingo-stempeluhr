@@ -112,12 +112,12 @@ const HINWEIS = ["Stunden sind Dezimalzahlen: 7,50 bedeutet 7 Stunden 30 Minuten
 
 /** Ein Monat (oder eine Woche) auf einem Blatt: jeder Tag eine Zeile, darunter Summe und Übersicht. */
 function tageblatt(r, von, bis, name, trinkgeld) {
-  const p = r.periode(von, bis), tg = (z) => (trinkgeld ? [z] : []), wer = [r.profil.name, r.profil.person].filter(Boolean).join(", ");
+  const p = r.periode(von, bis, true), tg = (z) => (trinkgeld ? [z] : []), wer = [r.profil.name, r.profil.person].filter(Boolean).join(", ");
   const arten = ["text", , , , "std", "std", "std", "saldo", ...tg("geld"), ,];
   const zeilen = [[[name, "text*"], null, [wer, "text*"]], ["Datum", "Tag", "Zeiten", "Abwesend", "Pause", "Stunden", "Soll", "Plus/Minus", ...tg("Trinkgeld"), "Notiz"]];
   for (const t of tage(von, bis)) {
     const d = r.tag(t), art = d.art && (d.art !== "urlaub" || d.urlaub) ? ARTEN[d.art] + (d.abwesenheit.halb ? " (halb)" : "") : null;
-    const z = d.zaehlt && (d.ist || d.soll || d.art === "feiertag" || d.dienste.length); // freie und künftige Tage bleiben leer, ein Feiertag zeigt 0
+    const z = (d.zaehlt || d.geplant) && (d.ist || d.soll || d.art === "feiertag" || d.dienste.length); // freie und künftige Tage bleiben leer, außer geplanter Urlaub, ein Feiertag zeigt 0
     zeilen.push(Object.assign([[seriell(t), "datum"], text(t, { weekday: "short" }).replace(".", ""), d.dienste.map((x) => `${uhr(x.start)}-${x.ende == null ? "läuft" : uhr(x.ende)}`).join(", ") || null, art,
       z && d.pause ? std(d.pause) : null, z ? std(d.ist) : null, z ? std(d.soll) : null, z ? std(d.saldo, "saldo") : null,
       ...tg(d.trinkgeld ? [d.trinkgeld / 100, "geld"] : null), [...d.dienste.map((x) => x.notiz), d.abwesenheit?.notiz].filter(Boolean).join("; ") || null], { grund: tagesfarbe(r, t, d) }));
@@ -149,7 +149,7 @@ export function excel(r, von, bis, titel, { trinkgeld = true, woche = false } = 
   const jahr = Number(r.heute.slice(0, 4)), wer = [r.profil.name, r.profil.person].filter(Boolean).join(", ");
   const zeilen = [[[titel, "text*"], [wer, "text*"]], ["Monat", "Gearbeitet", "Urlaub, Krank", "Stunden", "Soll", "Plus/Minus", "Urlaubstage", ...tg("Trinkgeld")]];
   for (const [i, t] of monate.entries()) {
-    const p = r.monat(t);
+    const p = r.monat(t, true);
     zeilen.push([blaetter[i].name, std(p.arbeit), std(p.gutschrift), std(p.ist), std(p.soll), std(p.saldo, "saldo"), [p.urlaub, "tage"], ...tg([p.trinkgeld / 100, "geld"])]);
   }
   zeilen.push(summenzeile("Gesamt", zeilen, 3, zeilen.length, ["text", "std", "std", "std", "std", "saldo", "tage", ...tg("geld")]), [],

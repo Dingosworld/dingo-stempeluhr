@@ -190,7 +190,7 @@ export class StempeluhrPanel extends HTMLElement {
 
   seiteUebersicht() {
     const r = this.r, b = this.bezug, s = this.sicht;
-    const p = s === "woche" ? r.woche(b) : s === "monat" ? r.monat(b) : r.jahr(b.slice(0, 4));
+    const p = s === "woche" ? r.woche(b, true) : s === "monat" ? r.monat(b, true) : r.jahr(b.slice(0, 4), true);
     const kw = kalenderwoche(b);
     const titel = s === "woche" ? `KW ${kw.kw}, ${kurz(p.von)} bis ${kurz(p.bis)}` : s === "monat" ? monatName(b) : b.slice(0, 4);
     return `
@@ -203,7 +203,7 @@ export class StempeluhrPanel extends HTMLElement {
 
   kennzahlen(p) {
     return `<div class="gitter">
-      <div class="karte"><h3>${Math.round(p.saldo) < 0 ? "Minusstunden" : "Überstunden"}</h3><div class="gross">${saldo(p.saldo)} <small>Std.</small></div><p class="neben">Soll ${dauer(p.soll)} Std.${Math.round(p.sollGanz) !== Math.round(p.soll) ? ` bis jetzt, ${dauer(p.sollGanz)} insgesamt` : ""}</p></div>
+      <div class="karte"><h3>${Math.round(p.saldo) < 0 ? "Minusstunden" : "Überstunden"}</h3><div class="gross">${saldo(p.saldo)} <small>Std.</small></div><p class="neben">Soll ${dauer(p.soll)} Std.${Math.round(p.sollGanz) !== Math.round(p.soll) ? ` bis jetzt${p.geplant ? " mit geplantem Urlaub" : ""}, ${dauer(p.sollGanz)} insgesamt` : ""}</p></div>
       ${this.sicht === "jahr" ? `<div class="karte"><h3>Arbeitstage</h3><div class="gross">${p.gestempelt} <small>${p.gestempelt === 1 ? "Tag" : "Tage"}</small></div><p class="neben">Tage, an denen du eingestempelt warst</p></div>` : ""}
       <div class="karte"><h3>Gearbeitet</h3><div class="gross">${dauer(p.arbeit)} <small>Std.</small></div><p class="neben">An ${p.arbeitstage} ${p.arbeitstage === 1 ? "Tag" : "Tagen"}, ${dauer(p.pause)} Std. Pause</p></div>
       <div class="karte"><h3>Urlaub, Krank</h3><div class="gross">${dauer(p.gutschrift)} <small>Std.</small></div><p class="neben">${tageText(p.urlaub)} Urlaub im Zeitraum</p></div>
@@ -214,8 +214,8 @@ export class StempeluhrPanel extends HTMLElement {
   diagramm(p) {
     const r = this.r, jahr = this.sicht === "jahr";
     const punkte = jahr
-      ? Array.from({ length: 12 }, (_, i) => { const t = `${p.von.slice(0, 4)}-${String(i + 1).padStart(2, "0")}-01`; const m = r.monat(t); return { ...m, soll: m.sollGanz, t, name: monatName(t), x: monatKurz(t).slice(0, 3), act: "monat" }; })
-      : [...tage(p.von, p.bis)].map((t, i) => { const d = r.tag(t); const z = d.zaehlt; return { arbeit: z ? d.arbeit : 0, gutschrift: z ? d.gutschrift : 0, soll: d.soll, t, name: lang(t), x: this.sicht === "woche" ? WT[i] : i === 0 || (i + 1) % 5 === 0 ? i + 1 : "", act: "tag" }; });
+      ? Array.from({ length: 12 }, (_, i) => { const t = `${p.von.slice(0, 4)}-${String(i + 1).padStart(2, "0")}-01`; const m = r.monat(t, true); return { ...m, soll: m.sollGanz, t, name: monatName(t), x: monatKurz(t).slice(0, 3), act: "monat" }; })
+      : [...tage(p.von, p.bis)].map((t, i) => { const d = r.tag(t); const z = d.zaehlt || d.geplant; return { arbeit: z ? d.arbeit : 0, gutschrift: z ? d.gutschrift : 0, soll: d.soll, t, name: lang(t), x: this.sicht === "woche" ? WT[i] : i === 0 || (i + 1) % 5 === 0 ? i + 1 : "", act: "tag" }; });
     const max = Math.max(60, ...punkte.map((x) => Math.max(x.arbeit + x.gutschrift, x.soll))) / 60;
     const schritt = [1, 2, 4, 5, 10, 20, 25, 50, 100, 200, 500].find((x) => max / x <= 4) || 1000;
     const oben = Math.ceil(max / schritt) * schritt;
@@ -240,9 +240,9 @@ export class StempeluhrPanel extends HTMLElement {
       html += `<tr data-act="tag" data-arg="${t}" class="${t === r.heute ? "heute" : ""} ${leer ? "frei" : ""}"><td><button class="link" data-act="tag" data-arg="${t}">${wtKurz(t).replace(".", "")} ${kurz(t)}</button></td>
         <td class="l">${[zeiten, art].filter(Boolean).join("<br>")}${unten ? `<small class="schmal">${unten}</small>` : ""}</td>
         <td class="breit-nur">${d.pause ? dauer(d.pause) : ""}</td><td>${leer ? "" : dauer(d.ist)}</td><td class="breit-nur">${d.soll ? dauer(d.soll) : ""}</td>
-        <td>${d.zaehlt && !(leer && !d.soll) ? saldo(d.saldo) : d.laeuft ? "läuft" : ""}</td>${tg(d.trinkgeld ? geld(d.trinkgeld) : "")}</tr>`;
+        <td>${(d.zaehlt || d.geplant) && !(leer && !d.soll) ? saldo(d.saldo) : d.laeuft ? "läuft" : ""}</td>${tg(d.trinkgeld ? geld(d.trinkgeld) : "")}</tr>`;
       if (this.sicht === "monat" && (datum(t).getDay() === 0 || t === p.bis)) {
-        const w = r.woche(t);
+        const w = r.woche(t, true);
         html += `<tr class="kw" data-act="woche" data-arg="${t}"><td><button class="link" data-act="woche" data-arg="${t}">KW ${kalenderwoche(t).kw}</button></td><td class="l">ganze Woche</td><td class="breit-nur">${dauer(w.pause)}</td><td>${dauer(w.ist)}</td><td class="breit-nur">${dauer(w.soll)}</td><td>${saldo(w.saldo)}</td>${tg(geld(w.trinkgeld))}</tr>`;
       }
     }
@@ -260,10 +260,10 @@ export class StempeluhrPanel extends HTMLElement {
         <td>${leer ? "" : dauer(x.ist)}</td><td>${leer ? "" : dauer(x.soll)}</td><td>${leer ? "" : saldo(x.saldo)}</td><td class="breit-nur">${x.urlaub ? tageText(x.urlaub) : ""}</td>${tg(x.trinkgeld ? geld(x.trinkgeld) : "")}</tr>`;
     };
     const kopf = (n) => `<thead><tr><th>${n}</th><th>Stunden</th><th>Soll</th><th>+/−</th><th class="breit-nur">Urlaub</th>${tg("Trinkgeld", "th")}</tr></thead>`;
-    const monate = Array.from({ length: 12 }, (_, i) => { const t = `${j}-${String(i + 1).padStart(2, "0")}-01`; return zeile("monat", t, monatLang(t), "", r.monat(t)); }).join("");
+    const monate = Array.from({ length: 12 }, (_, i) => { const t = `${j}-${String(i + 1).padStart(2, "0")}-01`; return zeile("monat", t, monatLang(t), "", r.monat(t, true)); }).join("");
     let wochen = "";
     for (let t = montag(`${j}-01-04`); kalenderwoche(t).jahr === Number(j); t = plusTage(t, 7)) {
-      const w = r.woche(t);
+      const w = r.woche(t, true);
       if (w.ist || w.soll || w.trinkgeld) wochen += zeile("woche", t, `KW ${kalenderwoche(t).kw}`, `${kurz(w.von)} bis ${kurz(w.bis)}`, w);
     }
     return `<table>${kopf("Monat")}<tbody>${monate}</tbody><tfoot><tr><td>${j}</td><td>${dauer(p.ist)}</td><td>${dauer(p.soll)}</td><td>${saldo(p.saldo)}</td><td class="breit-nur">${tageText(p.urlaub)}</td>${tg(geld(p.trinkgeld))}</tr></tfoot></table>
@@ -467,7 +467,7 @@ export class StempeluhrPanel extends HTMLElement {
     this.dialog({
       titel: lang(t), zu: "Schließen",
       html: `<div class="liste">${this.dienstZeilen(d)}${a?.auto ? `<div class="zeile"><span class="mitte">${a.notiz}<small>Gesetzlicher Feiertag</small></span><span class="re">${d.gutschrift ? `${dauer(d.gutschrift)} Std.` : d.dienste.length ? "" : "frei"}</span></div>` : a ? `<button type="button" class="zeile" data-act="abw" data-arg="${a.id}"><span class="mitte">${ARTEN[a.art]}<small>${zeitraum(a)}</small></span><span class="re">${a.art !== "feiertag" || d.gutschrift ? `${dauer(d.gutschrift)} Std.` : d.dienste.length ? "" : "frei"}</span></button>` : ""}${!d.dienste.length && !a ? '<p class="leer">Nichts eingetragen.</p>' : ""}</div>
-        ${d.soll || d.ist ? `<p class="vorschau">${dauer(d.ist)} Std. bei ${dauer(d.soll)} Std. Soll${d.zaehlt ? `, ${saldo(d.saldo)}` : ""}${d.trinkgeld ? `<br>Trinkgeld ${geld(d.trinkgeld)}` : ""}</p>` : ""}
+        ${d.soll || d.ist ? `<p class="vorschau">${dauer(d.ist)} Std. bei ${dauer(d.soll)} Std. Soll${d.zaehlt || d.geplant ? `, ${saldo(d.saldo)}` : ""}${d.trinkgeld ? `<br>Trinkgeld ${geld(d.trinkgeld)}` : ""}</p>` : ""}
         <div class="fuss" style="justify-content:flex-start">${t <= this.r.heute ? `<button type="button" class="knopf" data-act="dienst-neu" data-arg="${t}">${icon("plus")}Dienst</button>` : ""}<button type="button" class="knopf" data-act="abw-neu" data-arg="${t}">${icon("plus")}Urlaub oder Krank</button></div>`,
     });
     // Zeilen im Dialog dürfen das Formular nicht abschicken.

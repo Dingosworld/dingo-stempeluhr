@@ -204,8 +204,11 @@ export class Rechner {
     const laeuft = dienste.some((d) => d.ende == null);
     // Abgeschaltet zählt es nirgends. Eingetragene Beträge bleiben gespeichert.
     if (!mitTrinkgeld(this.profil)) for (const d of dienste) d.trinkgeld = 0;
+    // Geplanter Urlaub in der Zukunft. Ein halber Tag zählt auch nur mit dem halben Soll, die andere Hälfte wird ja noch gearbeitet.
+    const geplant = tag > this.heute && !dienste.length && gutschrift > 0;
+    if (geplant && abw.halb) soll /= 2;
     const erg = {
-      tag, dienste, brutto, pause, arbeit, gutschrift, urlaub, soll, laeuft,
+      tag, geplant, dienste, brutto, pause, arbeit, gutschrift, urlaub, soll, laeuft,
       abwesenheit: abw, art: abw?.art ?? null,
       ist: arbeit + gutschrift,
       saldo: arbeit + gutschrift - soll,
@@ -217,16 +220,18 @@ export class Rechner {
     return erg;
   }
 
-  periode(von, bis) {
-    const p = { von, bis, arbeit: 0, gutschrift: 0, pause: 0, soll: 0, sollGanz: 0, trinkgeld: 0, urlaub: 0, arbeitstage: 0, gestempelt: 0, laeuft: false };
+  /** Summen bis heute. Mit geplant = true zählt auch künftiger Urlaub, wie ihn die Tageszeilen zeigen. */
+  periode(von, bis, geplant = false) {
+    const p = { von, bis, geplant: false, arbeit: 0, gutschrift: 0, pause: 0, soll: 0, sollGanz: 0, trinkgeld: 0, urlaub: 0, arbeitstage: 0, gestempelt: 0, laeuft: false };
     for (const t of tage(von, bis)) {
       const d = this.tag(t);
-      p.sollGanz += d.soll;
+      p.sollGanz += d.geplant ? this.soll(t) : d.soll;
       p.trinkgeld += d.trinkgeld;
       p.urlaub += d.urlaub;
       if (d.laeuft) p.laeuft = true;
       if (d.dienste.length && t <= this.heute) p.gestempelt++; // Tage mit Stempelung, auch der laufende
-      if (!d.zaehlt) continue;
+      if (geplant && d.geplant) p.geplant = true;
+      else if (!d.zaehlt) continue;
       p.arbeit += d.arbeit; p.gutschrift += d.gutschrift; p.pause += d.pause; p.soll += d.soll;
       if (d.dienste.length) p.arbeitstage++;
     }
@@ -235,9 +240,9 @@ export class Rechner {
     return p;
   }
 
-  woche(tag) { const m = montag(tag); return this.periode(m, plusTage(m, 6)); }
-  monat(tag) { return this.periode(monatsErster(tag), monatsLetzter(tag)); }
-  jahr(j) { return this.periode(`${j}-01-01`, `${j}-12-31`); }
+  woche(tag, geplant) { const m = montag(tag); return this.periode(m, plusTage(m, 6), geplant); }
+  monat(tag, geplant) { return this.periode(monatsErster(tag), monatsLetzter(tag), geplant); }
+  jahr(j, geplant) { return this.periode(`${j}-01-01`, `${j}-12-31`, geplant); }
 
   /** Überstundenkonto seit Beginn, mit Startsaldo, bis heute oder bis zu einem früheren Tag. */
   konto(bis = this.heute) {
