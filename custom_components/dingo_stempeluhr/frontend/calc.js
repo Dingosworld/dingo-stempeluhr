@@ -190,7 +190,7 @@ export class Rechner {
       if (abw.art === "urlaub") {
         if (abw.jeder_tag || this.arbeitstag(tag)) { urlaub = teil; gutschrift = teil * urlaubMinuten(r); }
       } else gutschrift = teil * soll;
-      // Ohne Zuschlag füllt der Feiertag nur bis zum Soll auf, wenn an ihm gearbeitet wird.
+      // Ohne Zuschlag füllt der Feiertag nur bis zum Soll auf, wenn an ihm gearbeitet wird. Ohne Arbeit ist er frei (Saldo 0).
       if (abw.art === "feiertag" && this.profil.feiertag_plus === false) gutschrift = Math.min(gutschrift, Math.max(0, soll - arbeit));
     }
     const laeuft = dienste.some((d) => d.ende == null);

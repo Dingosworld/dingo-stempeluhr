@@ -233,7 +233,8 @@ An einem Wandtablet mit eigenem Benutzer erscheinen nur Jobs, die du für alle f
 - Der heutige Tag zählt in den Überstunden erst, wenn du ausgestempelt hast.
 - **Gesetzliche Feiertage** zählen von selbst, sobald du beim Job dein Bundesland gewählt hast (Backend, Job ändern). Sie werden berechnet, auch die beweglichen wie Ostern, und gelten rückwirkend ab Jobbeginn. Der Dialog zeigt vorher, wie sich dein Stundenkonto dadurch ändert. Ohne Bundesland bleibt alles wie bisher.
 - **Regionale Feiertage:** Für Mariä Himmelfahrt in Bayern, Augsburg und Fronleichnam in Teilen von Sachsen und Thüringen gibt es eigene Einträge in der Liste. Beschließt ein Land einen neuen Feiertag, braucht es ein Update. Bis dahin trägst du ihn selbst ein.
-- **Arbeit am Feiertag** zählt zusätzlich zur Gutschrift als Plus. Das lässt sich im Job abschalten, dann zählen die gearbeiteten Stunden, mindestens aber dein Tagessoll.
+- **Feiertag ohne Arbeit** ist einfach frei, ohne Plus und ohne Minus.
+- **Arbeit am Feiertag** zählt ganz als Plus. Das lässt sich im Job abschalten, dann ist es ein normaler Arbeitstag: Plus gibt es erst über deinem Tagessoll, ein Minus nie.
 - **Eigene Feiertage**, zum Beispiel einen halben Tag an Heiligabend, trägst du unter Urlaub ein. Sie gehen vor. Feiertag und Krankheit gehen vor Urlaub, dieser Urlaubstag bleibt dir also.
 
 Die voreingestellten Pausen sind nur ein Vorschlag. Was für dich gilt, steht in deinem Vertrag und im Gesetz. Die Stempeluhr ist für deinen eigenen Überblick gedacht und ersetzt keine Zeiterfassung des Arbeitgebers.

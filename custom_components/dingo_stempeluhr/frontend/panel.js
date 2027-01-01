@@ -678,7 +678,7 @@ export class StempeluhrPanel extends HTMLElement {
         <label>Gesetzliche Feiertage<select name="land"><option value="">Nicht automatisch</option>${Object.entries(LAENDER).map(([k, n]) => `<option value="${k}"${k === (p || this.profil)?.feiertage ? " selected" : ""}>${n}</option>`).join("")}</select></label>
         <p class="hilfe">Sie werden für jedes Jahr berechnet. Fällt einer auf einen Arbeitstag, bekommst du die Stunden gutgeschrieben.</p>
         <label class="haken"><input type="checkbox" name="plus"${p?.feiertag_plus === false ? "" : " checked"}>Arbeit am Feiertag zählt zusätzlich als Plus</label>
-        <p class="hilfe">Ohne Haken zählen an einem Feiertag nur deine gearbeiteten Stunden, mindestens aber dein Tagessoll.</p>
+        <p class="hilfe">Arbeitest du am Feiertag nicht, ist er einfach frei, ohne Plus und ohne Minus. Arbeitest du, sind mit Haken alle Stunden Plus. Ohne Haken ist es ein normaler Arbeitstag: Plus gibt es erst über deinem Tagessoll, ein Minus nie.</p>
         ${p ? '<p class="vorschau"></p>' : ""}
         ${eigen ? `<label class="haken"><input type="checkbox" name="geteilt"${p?.geteilt ? " checked" : ""}>Für alle Benutzer in Home Assistant sichtbar und änderbar</label>` : ""}`,
       ok: p ? "Speichern" : "Job anlegen",

@@ -116,6 +116,7 @@ const { id } = geht("profil_speichern", roh);
   ist("Ohne Bundesland bleibt alles wie bisher", e(R([], prof(), [], spaet)), [null, 0, -480]);
   ist("Feiertag am Wochenende bringt nichts", e(R([], by(), [], "2026-12-31 23:00"), "2026-12-26"), ["feiertag", 0, 0]);
   ist("Arbeit am Feiertag zählt zusätzlich", e(R(dienst, by(), [], spaet)), ["feiertag", 480, 240]);
+  ist("Ohne Arbeit ist der Feiertag frei, mit und ohne Haken", [true, false].map((x) => e(R([], by({ feiertag_plus: x }), [], spaet))[2]), [0, 0]);
   ist("Oder füllt nur bis zum Soll auf", e(R(dienst, by({ feiertag_plus: false }), [], spaet)), ["feiertag", 240, 0]);
   ist("Länger als das Soll bleibt Plus", e(R([di(K, "08:00", "18:00", { pause: 0 })], by({ feiertag_plus: false }), [], spaet)), ["feiertag", 0, 120]);
   ist("Osterurlaub kostet am Feiertag keinen Urlaubstag", R([], by(), [{ id: "u", art: "urlaub", von: "2026-04-01", bis: "2026-04-07" }], spaet).periode("2026-04-01", "2026-04-07").urlaub, 3);
